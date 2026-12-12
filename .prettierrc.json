@@ -1,0 +1,9 @@
+{
+  "printWidth": 100,
+  "overrides": [
+    {
+      "files": "apps/web/**/*.{js,ts,tsx}",
+      "options": { "semi": false, "singleQuote": true }
+    }
+  ]
+}

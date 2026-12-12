@@ -1,10 +1,6 @@
 import { integer, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
-export const problemDifficulty = pgEnum("problem_difficulty", [
-  "easy",
-  "medium",
-  "hard",
-]);
+export const problemDifficulty = pgEnum("problem_difficulty", ["easy", "medium", "hard"]);
 
 export const problems = pgTable("problems", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),

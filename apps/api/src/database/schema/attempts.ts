@@ -15,7 +15,9 @@ export const attempts = pgTable(
   "attempts",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    problemId: integer("problem_id").notNull().references(() => problems.id),
+    problemId: integer("problem_id")
+      .notNull()
+      .references(() => problems.id),
     attemptedAt: timestamp("attempted_at", { withTimezone: true }).defaultNow().notNull(),
     outcome: attemptOutcome("outcome").notNull(),
     assistance: attemptAssistance("assistance"),

@@ -97,3 +97,13 @@ yourself, especially any inferred LeetCode metadata.
 
 Add `--debug` to either mode for one line on stderr with response status,
 elapsed time, and reasoning and cached token counts when available.
+
+## Repository checks
+
+From the root, use `pnpm lint` and `pnpm format:check` to review the workspace.
+Use `pnpm lint:fix` for automatic ESLint fixes and `pnpm format` to apply Prettier.
+Generated migrations and the lockfile are excluded from formatting.
+
+During installation, Husky sets up a local commit message check. Run
+`pnpm run prepare` to restore it if needed. Use Conventional Commits with an
+optional scope, for example `feat(api): record an attempt` or `docs: update setup`.
