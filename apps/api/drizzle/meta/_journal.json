@@ -8,6 +8,13 @@
       "when": 1797078142077,
       "tag": "0000_create_problems",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797079138833,
+      "tag": "0001_create_categories",
+      "breakpoints": true
     }
   ]
 }
