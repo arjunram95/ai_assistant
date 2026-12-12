@@ -78,3 +78,22 @@ These decisions will evolve through experimentation and actual usage rather than
 This is a personal project without commercial objectives or delivery deadlines.
 
 The development process itself is part of the experience. Simplicity, curiosity, experimentation and enjoyment guide its evolution.
+
+## Try the terminal mentor
+
+Add `OPENAI_API_KEY` to the ignored `apps/api/.env`. Optionally set
+`AI_MODEL=gpt-6-luna` to override the model with another Responses API model.
+Run `pnpm mentor` from the repository root. No Fastify or PostgreSQL server is needed.
+
+Each non-empty line sends one independent, billable request to OpenAI with
+`store: false`. The CLI prints the reply and token counts. It doesn't save
+learning records or conversation history yet. Type `/exit` to quit.
+
+Use `pnpm mentor --extract` to preview DSA attempts as validated JSON.
+Unknown details can be null. Try describing an independent solution followed
+by a review of another approach and check which approach gets credit.
+Validation checks the shape and allowed values. Review the interpretation
+yourself, especially any inferred LeetCode metadata.
+
+Add `--debug` to either mode for one line on stderr with response status,
+elapsed time, and reasoning and cached token counts when available.
