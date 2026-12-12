@@ -1,141 +1,80 @@
 # AI Assistant
 
-A personal AI-powered learning companion designed to help me learn more effectively, track progress, identify knowledge gaps, and improve over time.
+A personal AI-powered learning companion that develops an evolving understanding of its user's knowledge, abilities and learning journey.
 
-The goal is to build more than a conventional chatbot: an assistant that understands my learning history, remembers important context, challenges my understanding, and provides useful recommendations based on my goals.
+## Motivation
 
-## Project Goals
+Traditional learning trackers require manual data entry and often reduce progress to statistics such as the number of problems solved.
 
-- Maintain structured records of learning activities and progress.
-- Remember problem-solving attempts, explanations, mistakes, and concepts.
-- Identify recurring weaknesses and knowledge gaps.
-- Provide interactive quizzes and knowledge checks.
-- Recommend relevant exercises and revision activities.
-- Make AI decisions and actions transparent and understandable.
-- Keep learning goals and preferences under user control.
+This project explores a different approach: a conversational AI mentor that understands the learner through natural interactions and maintains useful structured information behind the scenes.
+
+It is also a personal playground for exploring software engineering and AI engineering.
 
 ## Initial Scope
 
-The first iteration focuses on **Data Structures and Algorithms (DSA)**.
+The initial learning domain is Data Structures and Algorithms (DSA).
 
-LeetCode activity will initially be recorded manually. The project will evolve incrementally, with system design, AI engineering, and other learning areas considered later.
+The user should be able to naturally discuss:
 
-## Tech Stack
+- Problems attempted.
+- Concepts understood.
+- Difficulties encountered.
+- Solutions and reasoning.
+- Areas of uncertainty.
+- Improvements over time.
 
-| Area            | Technology       |
-| --------------- | ---------------- |
-| Language        | TypeScript       |
-| Frontend        | React, Vite      |
-| Backend         | Node.js, Fastify |
-| Database        | PostgreSQL       |
-| ORM             | Drizzle ORM      |
-| Package manager | pnpm             |
-| Monorepo        | pnpm workspaces  |
-| Local database  | Docker Compose   |
-| Version control | Git, GitHub      |
+The AI should ask relevant follow-up questions when necessary, extract meaningful information, maintain learning records and gradually develop a learner profile.
 
-## Project Structure
+## Product Principles
 
-```text
-ai_assistant/
-├── apps/
-│   ├── web/                 # React frontend
-│   └── api/                 # Fastify backend
-│       └── src/
-│           ├── database/    # Database connection and schema
-│           ├── modules/     # API modules
-│           └── plugins/     # Fastify plugins
-├── packages/
-│   └── shared/              # Shared TypeScript code
-├── docker-compose.yml       # Local PostgreSQL
-├── pnpm-workspace.yaml
-├── package.json
-└── .nvmrc
-```
+- Conversation is the primary interface.
+- The AI handles record-keeping and structured data entry.
+- Assessments should be meaningful and grounded in available evidence.
+- The mentor should be encouraging, intellectually honest and appropriately challenging.
+- Learning should feel engaging rather than punitive.
+- The application should reduce administrative effort, not create more of it.
 
-## Prerequisites
+## Technology Stack
 
-- Node.js 26.15.0
-- pnpm 12.29.0
-- Docker Desktop
-- Git
+| Component            | Technology     |
+| -------------------- | -------------- |
+| Language             | TypeScript     |
+| Backend              | Fastify        |
+| Database             | PostgreSQL     |
+| ORM                  | Drizzle        |
+| Package manager      | pnpm           |
+| Repository structure | Monorepo       |
+| Local infrastructure | Docker Compose |
+| Future frontend      | React and Vite |
+| AI integration       | To be decided  |
 
-## Getting Started
+## First Iteration
 
-### 1. Clone the repository
+The first iteration will focus on:
 
-```bash
-git clone git@github.com:arjunram95/ai_assistant.git
-cd ai_assistant
-```
+- Terminal-based conversations with an AI mentor.
+- Persistent conversation history.
+- AI-driven extraction of learning information.
+- Structured learning records stored in PostgreSQL.
+- Retrieval of relevant learning context during future conversations.
 
-### 2. Set up Node.js and dependencies
+The frontend will be developed later, once the core experience has matured.
 
-```bash
-nvm use
-corepack enable
-pnpm install
-```
+## Open Design Questions
 
-### 3. Start PostgreSQL
+The following are intentionally undecided:
 
-```bash
-docker compose up -d postgres
-```
+- Learning data model.
+- Competency representation and scoring.
+- Context retrieval strategy.
+- LLM provider and integration approach.
+- Mentor autonomy and proactive recommendations.
+- AI evaluation and observability.
 
-PostgreSQL runs locally on port `5432`.
+These decisions will evolve through experimentation and actual usage rather than being finalised prematurely.
 
-### 4. Configure the API environment
+## Project Philosophy
 
-Create `apps/api/.env`:
+This is a personal project without commercial objectives or delivery deadlines.
 
-```env
-DATABASE_URL=postgresql://ai_assistant:local_dev_password@localhost:5432/ai_assistant
-```
-
-### 5. Start the backend
-
-```bash
-pnpm --filter @ai-assistant/api dev
-```
-
-The API runs on `http://localhost:3000`.
-
-Health check: `http://localhost:3000/health`
-
-### 6. Start the frontend
-
-In another terminal:
-
-```bash
-pnpm --filter @ai-assistant/web dev
-```
-
-Vite will display the local frontend URL in the terminal.
-
-## Development Principles
-
-- Prefer simple, maintainable solutions over premature abstractions.
-- Keep application logic separate from AI-specific logic.
-- Use deterministic application code for operations that do not require AI.
-- Store important learning information as structured data rather than relying exclusively on conversation history.
-- Make AI operations observable, with clear explanations of their actions and decisions.
-- Build incrementally and introduce complexity only when justified by actual requirements.
-
-## Project Status
-
-**Foundation setup completed.**
-
-- [x] Monorepo initialized
-- [x] React + Vite frontend scaffolded
-- [x] Fastify backend scaffolded
-- [x] PostgreSQL configured locally using Docker Compose
-- [x] Drizzle ORM integrated
-- [x] Git repository initialized
-- [x] GitHub repository created and initial commit pushed
-
-Application requirements, domain modeling, and AI architecture are still to be designed.
-
----
-
-A personal project focused on learning, experimentation, and building something genuinely useful.
+The development process itself is part of the experience. Simplicity, curiosity, experimentation and enjoyment guide its evolution.
