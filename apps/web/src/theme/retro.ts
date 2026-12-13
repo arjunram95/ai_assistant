@@ -1,7 +1,8 @@
-import { createTheme, type ThemeOptions } from '@mui/material/styles'
 import '@fontsource/pixelify-sans/latin-700.css'
 import '@fontsource/ibm-plex-sans/latin-400.css'
 import '@fontsource/ibm-plex-sans/latin-600.css'
+
+import { createTheme, type ThemeOptions } from '@mui/material/styles'
 
 const tokens = {
   light: {
@@ -38,12 +39,15 @@ declare module '@mui/material/styles' {
   interface TypographyVariants {
     wordmark: React.CSSProperties
   }
+
   interface TypographyVariantsOptions {
     wordmark?: React.CSSProperties
   }
+
   interface Theme {
     retro: typeof tokens.light
   }
+
   interface ThemeOptions {
     retro?: typeof tokens.light
   }
@@ -59,6 +63,7 @@ const heading = { fontWeight: 600 }
 
 export function retroTheme(mode: keyof typeof tokens) {
   const t = tokens[mode]
+
   return createTheme({
     retro: t,
     palette: {
@@ -98,6 +103,7 @@ export function retroTheme(mode: keyof typeof tokens) {
 function componentStyles(t: typeof tokens.light): ThemeOptions['components'] {
   const border = `1px solid ${t.rule}`
   const shadow = `3px 3px 0 ${t.shadow}`
+
   return {
     MuiCssBaseline: {
       styleOverrides: {

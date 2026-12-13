@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react'
+import AutoStoriesOutlined from '@mui/icons-material/AutoStoriesOutlined'
+import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined'
+import WbSunnyOutlined from '@mui/icons-material/WbSunnyOutlined'
 import {
   Container,
   CssBaseline,
@@ -8,18 +10,25 @@ import {
   ToggleButtonGroup,
   Typography,
 } from '@mui/material'
-import WbSunnyOutlined from '@mui/icons-material/WbSunnyOutlined'
-import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined'
-import AutoStoriesOutlined from '@mui/icons-material/AutoStoriesOutlined'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Link, Outlet } from '@tanstack/react-router'
+import { useMemo, useState } from 'react'
+
 import { retroTheme } from '@/theme/retro'
-import { Playground } from '@/playground/Playground'
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 30000, retry: false } },
+})
 
 type Mode = 'light' | 'dark'
+
 const preference = 'fieldnotes.theme'
 
 function initialMode(): Mode {
   const saved = localStorage.getItem(preference)
+
   if (saved === 'dark' || saved === 'light') return saved
+
   return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
@@ -50,16 +59,16 @@ export default function App() {
         >
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
             <AutoStoriesOutlined fontSize="large" color="primary" />
-            <Typography variant="wordmark" component="span">
-              Fieldnotes
-            </Typography>
-            <Typography
-              variant="overline"
-              color="text.secondary"
-              sx={{ display: { xs: 'none', sm: 'block' } }}
-            >
-              / Theme playground
-            </Typography>
+            <Link to="/" style={{ color: 'inherit', textDecoration: 'none' }}>
+              <Typography variant="wordmark" component="span">
+                Fieldnotes
+              </Typography>
+            </Link>
+            <Link to="/playground" style={{ color: 'inherit' }}>
+              <Typography variant="overline" color="text.secondary">
+                Playground
+              </Typography>
+            </Link>
           </Stack>
           <ToggleButtonGroup
             exclusive
@@ -76,7 +85,9 @@ export default function App() {
             </ToggleButton>
           </ToggleButtonGroup>
         </Stack>
-        <Playground />
+        <QueryClientProvider client={queryClient}>
+          <Outlet />
+        </QueryClientProvider>
       </Container>
     </ThemeProvider>
   )

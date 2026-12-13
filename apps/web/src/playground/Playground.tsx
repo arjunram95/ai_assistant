@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import Add from '@mui/icons-material/Add'
+import AutoAwesome from '@mui/icons-material/AutoAwesome'
 import {
   Box,
   Button,
@@ -11,8 +12,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import AutoAwesome from '@mui/icons-material/AutoAwesome'
-import Add from '@mui/icons-material/Add'
+import { useState } from 'react'
+
 import { Palette } from './Palette'
 
 function Approach() {
@@ -60,6 +61,7 @@ function Approach() {
 
 function Note({ entries }: { entries: string[] }) {
   const [tab, setTab] = useState(0)
+
   return (
     <Stack component={Paper} spacing={2.5} sx={{ p: { xs: 2.5, sm: 4 } }}>
       <Typography variant="overline" color="text.secondary">
