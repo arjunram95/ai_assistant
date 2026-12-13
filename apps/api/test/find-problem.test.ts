@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
 
-import { identifyProblem } from '../src/modules/mentor/find-problem.js'
+import { lookupProblem } from '../src/modules/mentor/find-problem.js'
 
 function useTestKey(t: TestContext) {
   const original = process.env.OPENAI_API_KEY
@@ -59,20 +59,19 @@ test('problem lookup', async (t) => {
   })
 
   const input = 'I solved reverse linked list'
-  const hit = await identifyProblem(input, async () => assert.fail('Unexpected prompt'))
+  const hit = await lookupProblem(input)
 
   assert.equal(hit?.leetcodeId, 206)
   assert.equal(hit?.online?.difficulty, 'easy')
+
   status = 503
-  assert.deepEqual(await identifyProblem(input, async () => '92'), { leetcodeId: 92 })
+  assert.equal(await lookupProblem(input), null)
+
   status = 200
   slug = 'different-slug'
-  assert.equal(await identifyProblem(input, async () => ''), null)
+  assert.equal(await lookupProblem(input), null)
+
   slug = null
-  assert.equal(await identifyProblem('ambiguous', async () => ''), null)
-  await assert.rejects(
-    identifyProblem('ambiguous', async () => '-1'),
-    /Invalid/,
-  )
+  assert.equal(await lookupProblem('ambiguous'), null)
   assert.equal(lookups, 3)
 })

@@ -7,14 +7,12 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "pnpm --parallel --filter @ai-assistant/api --filter @ai-assistant/web run dev",
-    "mentor": "pnpm --filter @ai-assistant/api mentor",
     "lint": "eslint .",
     "lint:strict": "eslint . --max-warnings 0",
     "lint:fix": "pnpm lint --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky",
-    "notes": "pnpm --filter @ai-assistant/api notes"
+    "prepare": "husky"
   },
   "keywords": [],
   "author": "",

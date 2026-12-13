@@ -33,7 +33,7 @@ Learning and enjoyment are more important than delivery speed, feature count or 
 
 ## Current Direction
 
-The first iteration is a personal study notebook. Make it useful immediately after a LeetCode session. Keep the CLI thin and call application functions directly. The React notebook uses Fastify. Keep the first workflow scoped to LeetCode problems.
+The first iteration is a personal study notebook. Make it useful immediately after a LeetCode session. The React notebook uses Fastify. Keep the first workflow scoped to LeetCode problems.
 
 - Keep one evolving Markdown note per problem. Preserve personal mistakes and insights. Separate reported work from mentor suggestions and point out meaningful interview follow-ups without grading.
 - Keep attempt history separate. Reviewing an alternative approach does not mean the learner attempted it or used help on their original solution.

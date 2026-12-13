@@ -27,46 +27,12 @@ async function suggestSlug(input: string) {
 
 export type ProblemReference = { leetcodeId: number; online?: LeetCodeProblem }
 
-export function parseId(text: string) {
-  const id = Number(text)
+export async function lookupProblem(input: string): Promise<ProblemReference | null> {
+  const candidate = await suggestSlug(input).catch(() => null)
 
-  if (!/^\d+$/.test(text) || id < 1 || id > 2147483647) throw new Error('Invalid LeetCode number.')
+  if (!candidate) return null
 
-  return id
-}
+  const online = await lookupSlug(candidate).catch(() => null)
 
-export async function lookupProblem(
-  input: string,
-  debug = false,
-): Promise<ProblemReference | null> {
-  const candidate = await suggestSlug(input).catch(() => {
-    console.error('Could not identify the title automatically.')
-
-    return null
-  })
-
-  if (debug) console.error('[lookup]', { slug: candidate })
-  if (candidate) {
-    const online = await lookupSlug(candidate).catch(() => null)
-
-    if (online) return { leetcodeId: online.leetcodeId, online }
-  }
-
-  return null
-}
-
-export async function promptForNumber(ask: (prompt: string) => Promise<string>) {
-  const answer = (await ask('No confirmed match. LeetCode number (Enter to skip)> ')).trim()
-
-  if (!answer || answer === '/exit') return null
-
-  return { leetcodeId: parseId(answer) }
-}
-
-export async function identifyProblem(
-  input: string,
-  ask: (prompt: string) => Promise<string>,
-  debug = false,
-): Promise<ProblemReference | null> {
-  return (await lookupProblem(input, debug)) ?? (await promptForNumber(ask))
+  return online ? { leetcodeId: online.leetcodeId, online } : null
 }

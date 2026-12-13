@@ -4,8 +4,7 @@ import { test } from 'node:test'
 import app from '../src/app.js'
 import { pool } from '../src/database/index.js'
 
-test('notes API previews, saves and reads a note with its attempts', async (t) => {
-  t.after(() => app.close())
+async function createTemporaryTables() {
   pool.options.options = '-c search_path=pg_temp'
   await pool.query(`
     CREATE TEMP TABLE categories (LIKE public.categories INCLUDING ALL);
@@ -14,6 +13,12 @@ test('notes API previews, saves and reads a note with its attempts', async (t) =
     CREATE TEMP TABLE notes (LIKE public.notes INCLUDING ALL);
     CREATE TEMP TABLE attempts (LIKE public.attempts INCLUDING ALL);
   `)
+}
+
+test('notes API previews, saves and reads a note with its attempts', async (t) => {
+  t.after(() => app.close())
+  await createTemporaryTables()
+
   process.env.OPENAI_API_KEY = 'test-only'
   const draft = {
     title: 'Reverse Linked List',
@@ -47,7 +52,11 @@ test('notes API previews, saves and reads a note with its attempts', async (t) =
 
   assert.equal((await app.inject('/api/categories')).json()[0].slug, 'linked_list')
   assert.equal((await post('draft', { update: '' })).statusCode, 400)
-  assert.equal((await post('draft', { update: 'List problem' })).statusCode, 422)
+  const ambiguous = await post('draft', { update: 'List problem' })
+
+  assert.equal(ambiguous.statusCode, 422)
+  assert.equal(ambiguous.json().needsLeetcodeId, true)
+  assert.equal((await post('draft', { update: 'List problem', leetcodeId: -1 })).statusCode, 400)
   const preview = await post('draft', { update: 'Solved reverse linked list', leetcodeId: 206 })
 
   assert.equal(preview.statusCode, 200)

@@ -71,7 +71,6 @@ You can try light and dark themes there without changing your notebook.
 flowchart LR
   Web[React notebook] -->|/api| API[Fastify]
   API --> Notes[Notes module]
-  CLI[Notes CLI] --> Notes
   Notes -->|Identify and draft| AI[OpenAI]
   Notes -->|Look up slug| LC[LeetCode]
   Notes -->|Drizzle ORM| DB[(PostgreSQL)]
@@ -115,51 +114,6 @@ Follow one session through the code in this order.
 | AI workflow      | [Prepare a note](apps/api/src/modules/notes/prepare-note.ts), [identify a problem](apps/api/src/modules/mentor/find-problem.ts) and [generate a draft](apps/api/src/modules/notes/draft.ts) |
 | Storage          | [Queries and transactions](apps/api/src/modules/notes/notes.queries.ts), [Drizzle schemas](apps/api/src/database/schema) and [migrations](apps/api/drizzle)                                 |
 | Verification     | [API tests](apps/api/test)                                                                                                                                                                  |
-
-## Optional CLI
-
-```sh
-pnpm notes "Solved Remove Nth Node From End of List in two passes independently. Reviewed the one-pass approach but haven't tried it."
-```
-
-The CLI calls the same notebook functions directly, so Fastify can be stopped.
-If lookup fails, enter the number or press Enter to cancel.
-
-Check the problem, category, draft and any proposed attempt. Type `y` to save
-everything shown, `note` for the Markdown alone, or press Enter to discard.
-The draft should keep my experience separate from interview advice. In this case,
-the two-pass solution gets credit and the one-pass version is a follow-up to try.
-
-```sh
-pnpm notes 19
-pnpm notes linked_list
-pnpm notes --history linked_list
-pnpm notes
-```
-
-These read one note, list a category, show category notes with attempts as JSON,
-and list the notebook, respectively.
-Reads use PostgreSQL directly and require no model key.
-
-```sh
-pnpm notes 19 "Revisited it. Solved in one pass. A dummy node helped me handle deleting the head."
-```
-
-Your shell may retain command arguments in history.
-
-### Mentor experiments
-
-`pnpm mentor` and `pnpm mentor --extract` are separate experiments for chat and
-structured extraction. Each line makes a separate request. Neither saves anything.
-Add `--debug` for timing and token details.
-
-### Try a read-only problem lookup
-
-Run `pnpm mentor --find --debug` and describe one problem to inspect the slug
-extracted via Structured Outputs. A null slug skips the online lookup. The CLI prints the result from LeetCode directly.
-The public GraphQL endpoint may change or block requests. The manual fallback
-accepts your number without online verification. No catalogue import, database
-connection or note creation is involved in this mode.
 
 ## Local notebook API
 
