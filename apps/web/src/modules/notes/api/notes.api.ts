@@ -1,4 +1,13 @@
-import type { Category, Detail, DraftRequest, Entry, Preview, SaveResult } from './notes.types'
+import type {
+  Category,
+  Detail,
+  DraftRequest,
+  Entry,
+  Notebook,
+  Preview,
+  SaveResult,
+  Topic,
+} from './notes.types'
 
 export class RequestError extends Error {
   status: number
@@ -38,3 +47,9 @@ export const getNote = (id: number) => request<Detail>('notes/' + id)
 export const generate = (body: DraftRequest) => request<Preview>('notes/draft', body)
 
 export const save = (preview: Preview) => request<SaveResult>('notes/save', preview)
+
+export const getNotebooks = () => request<Notebook[]>('notebooks')
+
+export const getTopics = () => request<Topic[]>('topics')
+
+export const getTopic = (id: number) => request<Topic & { content: string }>('topics/' + id)

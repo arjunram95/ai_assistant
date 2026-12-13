@@ -6,16 +6,22 @@ import { RequestError } from '../api/notes.api'
 import { useDraft } from '../api/notes.mutations'
 import { NoteReview } from './NoteReview'
 
-type Props = { id?: number; onClose?: () => void }
+type Props = { id?: number; topic?: { id: number; title: string }; onClose?: () => void }
 
-export function PracticeForm({ id, onClose }: Props) {
+function heading(id?: number, title?: string) {
+  if (id) return 'LeetCode #' + id
+
+  return title ?? 'Study notebook'
+}
+
+export function PracticeForm({ id, topic, onClose }: Props) {
   const [text, setText] = useState('')
   const [number, setNumber] = useState('')
   const draft = useDraft()
   const problem = id ?? (number ? Number(number) : undefined)
 
   function generate() {
-    draft.mutate({ update: text.trim(), leetcodeId: problem })
+    draft.mutate({ update: text, leetcodeId: problem, noteId: topic?.id })
   }
 
   if (draft.data) return <NoteReview preview={draft.data} back={draft.reset} onSaved={onClose} />
@@ -23,12 +29,12 @@ export function PracticeForm({ id, onClose }: Props) {
   return (
     <Stack spacing={3}>
       <Typography variant="overline" color="text.secondary">
-        DSA / LeetCode {id && '#' + id}
+        {heading(id, topic?.title)}
       </Typography>
-      <Typography variant="h1">What did you practise?</Typography>
+      <Typography variant="h1">What did you learn?</Typography>
       <Typography>
-        Tell me what you tried, where you got stuck, or what finally clicked. You’ll review the note
-        before saving.
+        Describe one topic or LeetCode problem. Review where it belongs and edit the note before
+        saving.
       </Typography>
       <TextField
         multiline
@@ -37,10 +43,10 @@ export function PracticeForm({ id, onClose }: Props) {
         disabled={draft.isPending}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="I solved Reverse Linked List using a loop. I kept losing the next node until I saved it before reversing each link."
+        placeholder="I learned that virtual nodes give one server multiple positions on a consistent hashing ring."
       />
       <ProblemNumber
-        id={id}
+        fixed={Boolean(id || topic)}
         number={number}
         setNumber={setNumber}
         pending={draft.isPending}
@@ -66,13 +72,13 @@ export function PracticeForm({ id, onClose }: Props) {
 }
 
 function ProblemNumber({
-  id,
+  fixed,
   number,
   setNumber,
   pending,
   error,
 }: {
-  id?: number
+  fixed: boolean
   number: string
   setNumber: (value: string) => void
   pending: boolean
@@ -82,7 +88,7 @@ function ProblemNumber({
 
   return (
     <>
-      {!id && (
+      {!fixed && (
         <TextField
           label="LeetCode number (optional)"
           type="number"
@@ -92,11 +98,11 @@ function ProblemNumber({
           helperText={
             needsId
               ? 'No confident match. Add the problem number or clarify your description.'
-              : 'Leave blank to identify the problem automatically.'
+              : 'Leave blank for automatic topic or problem lookup.'
           }
         />
       )}
-      {error && (!needsId || id) && <Alert severity="error">{error.message}</Alert>}
+      {error && (!needsId || fixed) && <Alert severity="error">{error.message}</Alert>}
     </>
   )
 }

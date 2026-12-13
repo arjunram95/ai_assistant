@@ -13,67 +13,109 @@ import { Link, Outlet, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { BookCat } from '@/components/BookCat'
-import { useCategories, useNotes } from '@/modules/notes/api/notes.queries'
+import { useCategories, useNotebooks, useNotes, useTopics } from '@/modules/notes/api/notes.queries'
 
 function Directory({ search }: { search: string }) {
-  const notes = useNotes()
-  const categories = useCategories()
-
-  if (notes.isError || categories.isError) {
-    return <Alert severity="warning">Start the local API to see saved notes.</Alert>
-  }
-  if (!notes.data || !categories.data) return <LinearProgress />
-
+  const books = useNotebooks()
+  const topics = useTopics()
   const query = search.toLowerCase().trim()
-  const items = notes.data.filter(
-    (n) => n.leetcodeId && `${n.leetcodeId} ${n.title}`.toLowerCase().includes(query),
-  )
 
-  if (!items.length) {
-    const message = search ? 'No matching problems.' : 'Your saved problems will appear here.'
-
-    return <Typography color="text.secondary">{message}</Typography>
+  if (books.error || topics.error) {
+    return <Alert severity="warning">Unable to load notebooks.</Alert>
   }
+  if (!books.data || !topics.data) return <LinearProgress />
 
   return (
     <Box
       component="nav"
       aria-label="Saved notes"
-      sx={{ overflowY: 'auto', maxHeight: { xs: '25vh', md: '45vh' } }}
+      sx={{
+        maxHeight: { xs: '25vh', md: '45vh' },
+        overflowY: 'auto',
+        '& summary': { cursor: 'pointer' },
+        '& a': {
+          display: 'block',
+          p: 1,
+          pl: 2,
+          color: 'text.primary',
+          textDecoration: 'none',
+          borderRadius: 1,
+        },
+        '& a:hover, & a.active': { bgcolor: 'action.selected', color: 'primary.main' },
+      }}
     >
+      <Problems query={query} />
+      {books.data
+        .filter((book) => book.slug !== 'leetcode')
+        .map((book) => {
+          const items = topics.data.filter(
+            (n) => n.notebookSlug === book.slug && n.title.toLowerCase().includes(query),
+          )
+
+          if (query && !items.length) return null
+
+          return (
+            <Box component="details" key={book.slug} open={items.length > 0} sx={{ mb: 1 }}>
+              <Typography component="summary" variant="subtitle1">
+                {book.name}
+              </Typography>
+              {items.length === 0 && (
+                <Typography color="text.secondary" variant="body2">
+                  No notes yet.
+                </Typography>
+              )}
+              {items.map((item) => (
+                <Link key={item.id} to="/topics/$noteId" params={{ noteId: String(item.id) }}>
+                  {item.title}
+                </Link>
+              ))}
+            </Box>
+          )
+        })}
+    </Box>
+  )
+}
+
+function Problems({ query }: { query: string }) {
+  const notes = useNotes()
+  const categories = useCategories()
+
+  if (notes.error || categories.error) {
+    return <Alert severity="warning">Unable to load problems.</Alert>
+  }
+  if (!notes.data || !categories.data) return <LinearProgress />
+
+  const items = notes.data.filter((n) => `${n.leetcodeId} ${n.title}`.toLowerCase().includes(query))
+
+  if (query && !items.length) return null
+
+  return (
+    <Box component="details" open={items.length > 0} sx={{ mb: 1 }}>
+      <Typography component="summary" variant="subtitle1">
+        LeetCode
+      </Typography>
+      {!items.length && (
+        <Typography color="text.secondary" variant="body2">
+          No problems yet.
+        </Typography>
+      )}
       {categories.data.map((category) => {
         const group = items.filter((n) => n.category === category.slug)
 
         if (!group.length) return null
 
         return (
-          <Box component="details" key={category.slug} open sx={{ mb: 1 }}>
-            <Typography component="summary" variant="subtitle1" sx={{ cursor: 'pointer' }}>
-              {category.name}
-            </Typography>
-            <Box
-              sx={{
-                '& a': {
-                  display: 'block',
-                  p: 1,
-                  pl: 2,
-                  color: 'text.primary',
-                  textDecoration: 'none',
-                  borderRadius: 1,
-                },
-                '& a:hover, & a.active': { bgcolor: 'action.selected', color: 'primary.main' },
-              }}
-            >
-              {group.map((n) => (
-                <Link
-                  key={n.leetcodeId}
-                  to="/notes/$leetcodeId"
-                  params={{ leetcodeId: String(n.leetcodeId) }}
-                >
-                  #{n.leetcodeId} · {n.title}
-                </Link>
-              ))}
-            </Box>
+          <Box component="details" key={category.slug} open sx={{ pl: 1 }}>
+            <Typography component="summary">{category.name}</Typography>
+            {group.map((n) => (
+              <Link
+                key={n.leetcodeId}
+                to="/notes/$leetcodeId"
+                params={{ leetcodeId: String(n.leetcodeId) }}
+              >
+                #{n.leetcodeId} · {n.title}
+              </Link>
+            ))}
           </Box>
         )
       })}
@@ -101,16 +143,16 @@ export function NotebookLayout() {
           startIcon={<EditOutlined />}
           onClick={() => navigate({ to: '/' })}
         >
-          Log practice
+          Study update
         </Button>
         <TextField
           type="search"
-          label="Search problems"
+          label="Search notes"
           size="small"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <Typography variant="overline">DSA notebook</Typography>
+        <Typography variant="overline">Notebooks</Typography>
         <Directory key={search} search={search} />
         <Box sx={{ alignSelf: 'center', pt: 3, display: { xs: 'none', md: 'block' } }}>
           <BookCat />

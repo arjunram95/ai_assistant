@@ -7,10 +7,22 @@ import {
   saveProblemNote,
   StaleNoteError,
 } from './notes.queries.js'
-import { draftRequest, noteFilters, noteParams, previewSchema } from './notes.schema.js'
-import { prepareNote } from './prepare-note.js'
+import { draftRequest, noteFilters, noteParams, saveRequest, topicParams } from './notes.schema.js'
+import { prepareNote, TopicError } from './prepare-note.js'
+import { listNotebooks, listTopics, readTopic, saveTopic } from './topics.queries.js'
 
 const notesRoutes: FastifyPluginAsync = async (app) => {
+  app.get('/notebooks', () => listNotebooks())
+  app.get('/topics', () => listTopics())
+  app.get('/topics/:noteId', async (request, reply) => {
+    const parsed = topicParams.safeParse(request.params)
+
+    if (!parsed.success) return reply.code(400).send({ error: 'Invalid note ID' })
+    const note = await readTopic(parsed.data.noteId)
+
+    return note ?? reply.code(404).send({ error: 'Topic not found' })
+  })
+
   app.get('/categories', () => listCategories())
 
   app.get('/notes', async (request, reply) => {
@@ -36,33 +48,36 @@ const notesRoutes: FastifyPluginAsync = async (app) => {
     if (!parsed.success) {
       return reply
         .code(400)
-        .send({ error: 'Provide an update and optionally a positive leetcodeId' })
+        .send({ error: 'Provide an update and at most one valid note or LeetCode number' })
     }
     if (!process.env.OPENAI_API_KEY?.trim()) {
       return reply.code(503).send({ error: 'OpenAI key missing' })
     }
-    const { update, leetcodeId } = parsed.data
 
     try {
-      const preview = await prepareNote(update, leetcodeId)
+      const preview = await prepareNote(parsed.data)
 
       return (
         preview ??
         reply.code(422).send({ error: 'Please supply the LeetCode number', needsLeetcodeId: true })
       )
-    } catch {
+    } catch (error) {
+      if (error instanceof TopicError) return reply.code(400).send({ error: error.message })
+
       return reply.code(502).send({ error: 'Draft generation failed. Nothing was saved.' })
     }
   })
 
   app.post('/notes/save', async (request, reply) => {
-    const parsed = previewSchema.safeParse(request.body)
+    const parsed = saveRequest.safeParse(request.body)
 
     if (!parsed.success) return reply.code(400).send({ error: 'Invalid note preview' })
-    const { leetcodeId, draft, previous, slug } = parsed.data
 
     try {
-      await saveProblemNote(leetcodeId, draft, previous, slug)
+      if ('notebookSlug' in parsed.data) return { noteId: await saveTopic(parsed.data) }
+      const { leetcodeId, draft } = parsed.data
+
+      await saveProblemNote(parsed.data)
 
       return { leetcodeId, attemptSaved: Boolean(draft.attempt) }
     } catch (error) {

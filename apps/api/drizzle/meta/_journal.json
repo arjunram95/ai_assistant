@@ -5,43 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1797078142077,
-      "tag": "0000_create_problems",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1797079138833,
-      "tag": "0001_create_categories",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1797080069565,
-      "tag": "0002_create_attempts",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1797121731723,
-      "tag": "0003_create_messages",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1797130114848,
-      "tag": "0004_remove_messages",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1797130132740,
-      "tag": "0005_create_notes",
+      "when": 1797159010175,
+      "tag": "0000_notebook_baseline",
       "breakpoints": true
     }
   ]

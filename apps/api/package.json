@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --import tsx --test test/*.ts",
+    "test": "node --import tsx --test test/*.test.ts test/*.integration.ts",
     "test:unit": "node --import tsx --test test/*.test.ts",
     "dev": "tsx watch src/server.ts",
     "db:seed": "tsx src/database/seed.ts",

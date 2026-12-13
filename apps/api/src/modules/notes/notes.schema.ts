@@ -23,10 +23,13 @@ export const noteDraft = z.object({
 
 export type NoteDraft = z.infer<typeof noteDraft>
 
-const problemNumber = z.int().positive().max(2147483647)
+const positiveId = z.int().positive().max(2147483647)
+
+const studyInput = z.string().regex(/\S/)
 
 export const previewSchema = z.object({
-  leetcodeId: problemNumber,
+  update: studyInput,
+  leetcodeId: positiveId,
   slug: slug.optional(),
   previous: z.string().optional(),
   draft: noteDraft,
@@ -34,13 +37,38 @@ export const previewSchema = z.object({
 
 export type Preview = z.infer<typeof previewSchema>
 
-export const draftRequest = z.object({
-  update: z.string().trim().min(1),
-  leetcodeId: problemNumber.optional(),
-})
+export const draftRequest = z
+  .object({
+    update: studyInput,
+    leetcodeId: positiveId.optional(),
+    noteId: positiveId.optional(),
+  })
+  .refine((data) => !(data.noteId && data.leetcodeId))
 
 export const noteFilters = z.object({ category: z.string().trim().min(1).optional() })
 
 export const noteParams = z.object({
-  leetcodeId: z.string().regex(/^\d+$/).transform(Number).pipe(problemNumber),
+  leetcodeId: z.string().regex(/^\d+$/).transform(Number).pipe(positiveId),
+})
+
+export const generalNotebook = z.enum(['system_design', 'agentic_system_design', 'general'])
+
+export const topicContent = z.object({ content: z.string().trim().min(1) })
+
+export const topicPreview = z
+  .strictObject({
+    notebookSlug: generalNotebook,
+    update: studyInput,
+    noteId: positiveId.optional(),
+    previous: z.string().optional(),
+    draft: topicContent.extend({ title: z.string().trim().min(1) }).strict(),
+  })
+  .refine(({ noteId, previous }) => (noteId === undefined) === (previous === undefined))
+
+export type TopicPreview = z.infer<typeof topicPreview>
+
+export const saveRequest = z.union([topicPreview, previewSchema.strict()])
+
+export const topicParams = z.object({
+  noteId: z.string().regex(/^\d+$/).transform(Number).pipe(positiveId),
 })

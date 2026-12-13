@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
 
+import { identify } from '../src/modules/notes/identify.js'
 import { lookupProblem } from '../src/modules/problems/find-problem.js'
 
 function useTestKey(t: TestContext) {
@@ -52,26 +53,32 @@ test('problem lookup', async (t) => {
       output: [
         {
           type: 'message',
-          content: [{ type: 'output_text', text: JSON.stringify({ slug }) }],
+          content: [
+            {
+              type: 'output_text',
+              text: JSON.stringify({ notebook: 'leetcode', slug, title: null, noteId: null }),
+            },
+          ],
         },
       ],
     })
   })
 
   const input = 'I solved reverse linked list'
-  const hit = await lookupProblem(input)
+  const selection = await identify(input, [])
+  const hit = await lookupProblem(selection.slug)
 
   assert.equal(hit?.leetcodeId, 206)
   assert.equal(hit?.online?.difficulty, 'easy')
 
   status = 503
-  assert.equal(await lookupProblem(input), null)
+  assert.equal(await lookupProblem(slug), null)
 
   status = 200
   slug = 'different-slug'
-  assert.equal(await lookupProblem(input), null)
+  assert.equal(await lookupProblem(slug), null)
 
   slug = null
-  assert.equal(await lookupProblem('ambiguous'), null)
+  assert.equal(await lookupProblem(null), null)
   assert.equal(lookups, 3)
 })
