@@ -5,7 +5,7 @@ import { categories } from "./schema/categories.js";
 try {
   const inserted = await db
     .insert(categories)
-    .values(categoryList)
+    .values(categoryList.map((category) => ({ ...category, notebookSlug: "dsa" })))
     .onConflictDoNothing({ target: categories.slug })
     .returning({ slug: categories.slug });
 

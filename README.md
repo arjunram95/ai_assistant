@@ -1,109 +1,108 @@
 # AI Assistant
 
-A personal AI-powered learning companion that develops an evolving understanding of its user's knowledge, abilities and learning journey.
+A personal study notebook for the things I want to remember before my next interview.
+I describe what I tried, where I got stuck and what finally clicked. The assistant
+drafts a Markdown note I can review, save and revisit.
 
-## Motivation
+I'm starting with LeetCode. Building the notebook is also how I'm learning about
+PostgreSQL, AI engineering and maintaining a TypeScript monorepo.
 
-Traditional learning trackers require manual data entry and often reduce progress to statistics such as the number of problems solved.
+## A study session
 
-This project explores a different approach: a conversational AI mentor that understands the learner through natural interactions and maintains useful structured information behind the scenes.
+```sh
+pnpm notes "Solved Remove Nth Node From End of List in two passes independently. Reviewed the one-pass approach but haven't tried it."
+```
 
-It is also a personal playground for exploring software engineering and AI engineering.
+With no number supplied, OpenAI proposes a URL slug from your description.
+The CLI sends only that slug to LeetCode to fetch the displayed number, title
+and difficulty. If lookup fails or the description is ambiguous, enter the
+number or press Enter to cancel. Supplying a number upfront skips discovery.
+Automatic discovery adds one model request to drafting.
 
-## Initial Scope
+Check the problem, category, draft and any proposed attempt. Type `y` to save
+everything shown, `note` for the Markdown alone, or press Enter to discard.
+The draft should keep my experience separate from interview advice. In this case,
+the two-pass solution gets credit and the one-pass version is a follow-up to try.
 
-The initial learning domain is Data Structures and Algorithms (DSA).
+```sh
+pnpm notes 19
+pnpm notes linked_list
+pnpm notes --history linked_list
+pnpm notes
+```
 
-The user should be able to naturally discuss:
+These read one note, list a category, show category notes with attempts as JSON,
+and list the notebook, respectively.
+Reads use PostgreSQL directly and require no model key.
 
-- Problems attempted.
-- Concepts understood.
-- Difficulties encountered.
-- Solutions and reasoning.
-- Areas of uncertainty.
-- Improvements over time.
+```sh
+pnpm notes 19 "Revisited it. Solved in one pass. A dummy node helped me handle deleting the head."
+```
 
-The AI should ask relevant follow-up questions when necessary, extract meaningful information, maintain learning records and gradually develop a learner profile.
+An update sends the problem number, new text and previous Markdown to OpenAI for
+a fresh draft. Review it carefully. Saving replaces the previous version, and
+there's no revision history yet. The CLI rejects an update if the stored content
+changed during review. Drafts use a billable request even if discarded. The app
+doesn't store chat transcripts. Your shell may retain command arguments in history.
 
-## Product Principles
+## Local setup
 
-- Conversation is the primary interface.
-- The AI handles record-keeping and structured data entry.
-- Assessments should be meaningful and grounded in available evidence.
-- The mentor should be encouraging, intellectually honest and appropriately challenging.
-- Learning should feel engaging rather than punitive.
-- The application should reduce administrative effort, not create more of it.
+Use Node.js from `.nvmrc`, pnpm 12.29.0 and Docker Compose. From the repo root, run
 
-## Technology Stack
+```sh
+nvm use
+pnpm install
+docker compose up -d postgres
+```
 
-| Component            | Technology     |
-| -------------------- | -------------- |
-| Language             | TypeScript     |
-| Backend              | Fastify        |
-| Database             | PostgreSQL     |
-| ORM                  | Drizzle        |
-| Package manager      | pnpm           |
-| Repository structure | Monorepo       |
-| Local infrastructure | Docker Compose |
-| Future frontend      | React and Vite |
-| AI integration       | To be decided  |
+Set these values in the ignored `apps/api/.env` file. The database URL matches the
+local Compose service. The model key is only needed for AI features.
 
-## First Iteration
+```dotenv
+DATABASE_URL=postgresql://ai_assistant:local_dev_password@localhost:5432/ai_assistant
+OPENAI_API_KEY=
+AI_MODEL=gpt-6-luna
+```
 
-The first iteration will focus on:
+Once PostgreSQL is healthy, create the tables and seed the 22 DSA categories.
 
-- Terminal-based conversations with an AI mentor.
-- Persistent conversation history.
-- AI-driven extraction of learning information.
-- Structured learning records stored in PostgreSQL.
-- Retrieval of relevant learning context during future conversations.
+```sh
+pnpm --filter @ai-assistant/api exec drizzle-kit migrate
+pnpm --filter @ai-assistant/api db:seed
+```
 
-The frontend will be developed later, once the core experience has matured.
+Upgrading from the message logging experiment? Migration 0004 stops if the
+messages table contains data. Review and export those rows before clearing them.
 
-## Open Design Questions
+## What lives where
 
-The following are intentionally undecided:
+- [Notes CLI](apps/api/src/notes-cli.ts) calls the [notes module](apps/api/src/modules/notes)
+  directly. Neither Fastify nor the React starter needs to run.
+- [Drizzle schemas](apps/api/src/database/schema) organise Markdown notes by notebook
+  and category. A note can reference a problem. Each problem has at most one note.
+  The CLI currently writes LeetCode notes only. Standalone notes are supported by
+  the schema.
+- A confirmed session appends one attempt in the same transaction as the note.
+  Edits and review alone should produce no attempt. Check the preview to avoid
+  recording a session twice. Missing assistance and duration stay unknown.
+  Undated attempts use save time. Dates without times use local noon. Scores
+  remain unset.
+- `pnpm mentor` and `pnpm mentor --extract` are separate experiments for chat and
+  structured extraction. Each line makes a separate request. Neither saves anything.
+  Add `--debug` for timing and token details.
 
-- Learning data model.
-- Competency representation and scoring.
-- Context retrieval strategy.
-- LLM provider and integration approach.
-- Mentor autonomy and proactive recommendations.
-- AI evaluation and observability.
+## Try a read-only problem lookup
 
-These decisions will evolve through experimentation and actual usage rather than being finalised prematurely.
-
-## Project Philosophy
-
-This is a personal project without commercial objectives or delivery deadlines.
-
-The development process itself is part of the experience. Simplicity, curiosity, experimentation and enjoyment guide its evolution.
-
-## Try the terminal mentor
-
-Add `OPENAI_API_KEY` to the ignored `apps/api/.env`. Optionally set
-`AI_MODEL=gpt-6-luna` to override the model with another Responses API model.
-Run `pnpm mentor` from the repository root. No Fastify or PostgreSQL server is needed.
-
-Each non-empty line sends one independent, billable request to OpenAI with
-`store: false`. The CLI prints the reply and token counts. It doesn't save
-learning records or conversation history yet. Type `/exit` to quit.
-
-Use `pnpm mentor --extract` to preview DSA attempts as validated JSON.
-Unknown details can be null. Try describing an independent solution followed
-by a review of another approach and check which approach gets credit.
-Validation checks the shape and allowed values. Review the interpretation
-yourself, especially any inferred LeetCode metadata.
-
-Add `--debug` to either mode for one line on stderr with response status,
-elapsed time, and reasoning and cached token counts when available.
+Run `pnpm mentor --find --debug` and describe one problem to inspect the slug
+extracted via Structured Outputs. A null slug skips the online lookup. The CLI prints the result from LeetCode directly.
+The public GraphQL endpoint may change or block requests. The manual fallback
+accepts your number without online verification. No catalogue import, database
+connection or note creation is involved in this mode.
 
 ## Repository checks
 
-From the root, use `pnpm lint` and `pnpm format:check` to review the workspace.
-Use `pnpm lint:fix` for automatic ESLint fixes and `pnpm format` to apply Prettier.
-Generated migrations and the lockfile are excluded from formatting.
+Run `pnpm lint`, `pnpm format:check` and `pnpm --filter @ai-assistant/api typecheck`
+from the root. Use `pnpm lint:fix` or `pnpm format` to apply automatic fixes.
 
-During installation, Husky sets up a local commit message check. Run
-`pnpm run prepare` to restore it if needed. Use Conventional Commits with an
-optional scope, for example `feat(api): record an attempt` or `docs: update setup`.
+Husky checks Conventional Commits locally, for example `feat(api): add notebook browsing`.
+Run `pnpm run prepare` to restore the hook if needed.

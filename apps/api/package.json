@@ -10,7 +10,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "mentor": "node --import tsx src/cli.ts"
+    "mentor": "node --import tsx src/cli.ts",
+    "notes": "node --import tsx src/notes-cli.ts"
   },
   "keywords": [],
   "author": "",

@@ -22,6 +22,27 @@
       "when": 1797080069565,
       "tag": "0002_create_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797121731723,
+      "tag": "0003_create_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797130114848,
+      "tag": "0004_remove_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797130132740,
+      "tag": "0005_create_notes",
+      "breakpoints": true
     }
   ]
 }
