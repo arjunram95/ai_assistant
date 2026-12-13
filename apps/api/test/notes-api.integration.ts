@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
 import app from '../src/app.js'
 import { createTemporaryTables } from './temporary-tables.js'
+
+const post = (path: string, payload: object, key: string = randomUUID()) =>
+  app.inject({
+    method: 'POST',
+    url: '/api/notes/' + path,
+    payload,
+    headers: { 'Idempotency-Key': key },
+  })
 
 test('notes API previews, saves and reads a note with its attempts', async (t) => {
   t.after(() => app.close())
@@ -37,8 +46,6 @@ test('notes API previews, saves and reads a note with its attempts', async (t) =
       ],
     })
   })
-  const post = (path: string, payload: object) =>
-    app.inject({ method: 'POST', url: '/api/notes/' + path, payload })
   const read = () => app.inject({ method: 'GET', url: '/api/notes/206' })
 
   assert.equal((await app.inject('/api/categories')).json()[0].slug, 'linked_list')
