@@ -155,6 +155,18 @@ curl -sS "$api/notes/save" --json "@$preview"
 curl -sS "$api/notes/206"
 ```
 
+## Continuous integration
+
+[GitHub Actions](.github/workflows/ci.yml) runs on pull requests targeting `main`
+and pushes to `main`. It checks lint, formatting and API types, runs mocked lookup
+tests and builds both apps. No PostgreSQL service or OpenAI key is needed.
+Use `pnpm --filter @ai-assistant/api test:unit` to run just the `*.test.ts` files.
+
+[SonarQube Cloud](https://sonarcloud.io/) runs separately through its GitHub app.
+To enable it, import this repository as one project and select automatic analysis.
+[Analysis scope](.sonarcloud.properties) covers both apps and labels the API tests
+separately. No Sonar token is needed in Actions. This setup does not report test coverage.
+
 ## Repository checks
 
 Frontend imports can use `@/` for `apps/web/src/`. Shared TypeScript rules flag long or complex
