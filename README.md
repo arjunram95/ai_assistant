@@ -77,7 +77,7 @@ messages table contains data. Review and export those rows before clearing them.
 ## What lives where
 
 - [Notes CLI](apps/api/src/notes-cli.ts) calls the [notes module](apps/api/src/modules/notes)
-  directly. The terminal works without Fastify. React is still a starter.
+  directly. The terminal works without Fastify. The React playground runs separately.
 - [Drizzle schemas](apps/api/src/database/schema) organise Markdown notes by notebook
   and category. A note can reference a problem. Each problem has at most one note.
   The CLI currently writes LeetCode notes only. Standalone notes are supported by
@@ -143,7 +143,16 @@ cd apps/api
 node --import tsx --test test/*.ts
 ```
 
+## Web theme playground
+
+Run `pnpm --filter @ai-assistant/web dev` and open the URL printed by Vite.
+Try Retro Light and Retro Dark, switch tabs and add a sample entry. Only the
+theme choice persists. The playground uses no API or database.
+
 ## Repository checks
+
+Frontend imports can use `@/` for `apps/web/src/`. The web lint rules flag long or complex
+components for review. Use `pnpm lint:strict` to fail on warnings as well as errors.
 
 Run `pnpm lint`, `pnpm format:check` and `pnpm --filter @ai-assistant/api typecheck`
 from the root. Use `pnpm lint:fix` or `pnpm format` to apply automatic fixes.
