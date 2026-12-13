@@ -12,13 +12,13 @@ import {
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { useNote } from '../api/notes.queries'
+import { useProblemNote } from '../api/notes.queries'
 import type { Attempt } from '../api/notes.types'
 import { AttemptSummary } from './AttemptSummary'
 import { Markdown } from './Markdown'
-import { PracticeForm } from './PracticeForm'
+import { StudyUpdateForm } from './StudyUpdateForm'
 
-function History({ sessions }: { sessions: Attempt[] }) {
+function AttemptHistory({ sessions }: { sessions: Attempt[] }) {
   if (!sessions.length) return <Typography>No attempts recorded yet.</Typography>
 
   return (
@@ -30,24 +30,24 @@ function History({ sessions }: { sessions: Attempt[] }) {
   )
 }
 
-export function NotePage() {
+export function ProblemNotePage() {
   const { leetcodeId } = useParams({ from: '/notebook/notes/$leetcodeId' })
 
-  return <Note key={leetcodeId} id={Number(leetcodeId)} />
+  return <ProblemNote key={leetcodeId} leetcodeId={Number(leetcodeId)} />
 }
 
-function Note({ id }: { id: number }) {
+function ProblemNote({ leetcodeId }: { leetcodeId: number }) {
   const [tab, setTab] = useState(0)
   const [writing, setWriting] = useState(false)
-  const { data, error, isLoading } = useNote(id)
+  const { data, error, isLoading } = useProblemNote(leetcodeId)
 
   if (isLoading) return <LinearProgress />
   if (!data) return <Alert severity="warning">{error?.message ?? 'Invalid LeetCode number'}</Alert>
-  if (writing) return <PracticeForm id={id} onClose={() => setWriting(false)} />
+  if (writing) return <StudyUpdateForm leetcodeId={leetcodeId} onClose={() => setWriting(false)} />
 
   return (
     <Stack spacing={2}>
-      <Typography variant="overline">LeetCode / #{id}</Typography>
+      <Typography variant="overline">LeetCode / #{leetcodeId}</Typography>
       <Typography variant="h1">{data.note.title}</Typography>
       <Stack
         direction="row"
@@ -60,7 +60,11 @@ function Note({ id }: { id: number }) {
         <Tab label="Notes" />
         <Tab label={`Attempts (${data.attempts.length})`} />
       </Tabs>
-      {tab === 0 ? <Markdown text={data.note.content} /> : <History sessions={data.attempts} />}
+      {tab === 0 ? (
+        <Markdown text={data.note.content} />
+      ) : (
+        <AttemptHistory sessions={data.attempts} />
+      )}
     </Stack>
   )
 }

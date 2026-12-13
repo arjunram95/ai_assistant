@@ -6,19 +6,19 @@ import { RequestError } from '../api/notes.api'
 import { useDraft } from '../api/notes.mutations'
 import { NoteReview } from './NoteReview'
 
-type Props = { id?: number; topic?: { id: number; title: string }; onClose?: () => void }
+type Props = { leetcodeId?: number; topic?: { id: number; title: string }; onClose?: () => void }
 
-function heading(id?: number, title?: string) {
-  if (id) return 'LeetCode #' + id
+function heading(leetcodeId?: number, title?: string) {
+  if (leetcodeId) return 'LeetCode #' + leetcodeId
 
   return title ?? 'Study notebook'
 }
 
-export function PracticeForm({ id, topic, onClose }: Props) {
+export function StudyUpdateForm({ leetcodeId, topic, onClose }: Props) {
   const [text, setText] = useState('')
   const [number, setNumber] = useState('')
   const draft = useDraft()
-  const problem = id ?? (number ? Number(number) : undefined)
+  const problem = leetcodeId ?? (number ? Number(number) : undefined)
 
   function generate() {
     draft.mutate({ update: text, leetcodeId: problem, noteId: topic?.id })
@@ -29,7 +29,7 @@ export function PracticeForm({ id, topic, onClose }: Props) {
   return (
     <Stack spacing={3}>
       <Typography variant="overline" color="text.secondary">
-        {heading(id, topic?.title)}
+        {heading(leetcodeId, topic?.title)}
       </Typography>
       <Typography variant="h1">What did you learn?</Typography>
       <Typography>
@@ -46,7 +46,7 @@ export function PracticeForm({ id, topic, onClose }: Props) {
         placeholder="I learned that virtual nodes give one server multiple positions on a consistent hashing ring."
       />
       <ProblemNumber
-        fixed={Boolean(id || topic)}
+        fixed={Boolean(leetcodeId || topic)}
         number={number}
         setNumber={setNumber}
         pending={draft.isPending}

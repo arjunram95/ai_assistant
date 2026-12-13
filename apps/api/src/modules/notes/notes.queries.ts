@@ -5,7 +5,6 @@ import { attempts } from '../../database/schema/attempts.js'
 import { categories } from '../../database/schema/categories.js'
 import { notes } from '../../database/schema/notes.js'
 import { problems } from '../../database/schema/problems.js'
-import { noteEntries, studyEntries } from '../../database/schema/study-entries.js'
 import type { Preview } from './notes.schema.js'
 
 export function listCategories() {
@@ -50,7 +49,7 @@ export async function readProblemNote(leetcodeId: number) {
 
 export class StaleNoteError extends Error {}
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 async function saveMarkdown(tx: Transaction, problemId: number, preview: Preview) {
   const {
@@ -103,32 +102,20 @@ async function ensureProblem(tx: Transaction, { leetcodeId, draft, slug }: Previ
   return existing.id
 }
 
-export async function recordInput(tx: Transaction, noteId: number, update: string) {
-  const [entry] = await tx
-    .insert(studyEntries)
-    .values({ content: update })
-    .returning({ id: studyEntries.id })
+export async function saveProblemNote(tx: Transaction, preview: Preview) {
+  const { draft } = preview
+  const problemId = await ensureProblem(tx, preview)
+  const noteId = await saveMarkdown(tx, problemId, preview)
 
-  await tx.insert(noteEntries).values({ noteId, studyEntryId: entry.id })
-}
+  if (draft.attempt) {
+    const { attemptedAt, ...details } = draft.attempt
 
-export async function saveProblemNote(preview: Preview) {
-  const { draft, update } = preview
+    await tx.insert(attempts).values({
+      problemId,
+      ...details,
+      attemptedAt: attemptedAt ? new Date(attemptedAt) : undefined,
+    })
+  }
 
-  await db.transaction(async (tx) => {
-    const problemId = await ensureProblem(tx, preview)
-    const noteId = await saveMarkdown(tx, problemId, preview)
-
-    await recordInput(tx, noteId, update)
-
-    if (draft.attempt) {
-      const { attemptedAt, ...details } = draft.attempt
-
-      await tx.insert(attempts).values({
-        problemId,
-        ...details,
-        attemptedAt: attemptedAt ? new Date(attemptedAt) : undefined,
-      })
-    }
-  })
+  return noteId
 }

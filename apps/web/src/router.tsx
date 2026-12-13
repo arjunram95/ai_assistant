@@ -2,8 +2,8 @@ import { createRootRoute, createRoute, createRouter, Link } from '@tanstack/reac
 
 import App from './App'
 import { NotebookLayout } from './layouts/NotebookLayout'
-import { NotePage } from './modules/notes/components/NotePage'
-import { PracticeForm } from './modules/notes/components/PracticeForm'
+import { ProblemNotePage } from './modules/notes/components/ProblemNotePage'
+import { StudyUpdateForm } from './modules/notes/components/StudyUpdateForm'
 import { TopicPage } from './modules/notes/components/TopicPage'
 import { Playground } from './playground/Playground'
 
@@ -16,11 +16,11 @@ const notebook = createRoute({
   id: 'notebook',
   component: NotebookLayout,
 })
-const home = createRoute({ getParentRoute: () => notebook, path: '/', component: PracticeForm })
+const home = createRoute({ getParentRoute: () => notebook, path: '/', component: StudyUpdateForm })
 const note = createRoute({
   getParentRoute: () => notebook,
   path: 'notes/$leetcodeId',
-  component: NotePage,
+  component: ProblemNotePage,
 })
 const topic = createRoute({
   getParentRoute: () => notebook,

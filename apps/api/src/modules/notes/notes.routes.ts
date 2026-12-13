@@ -1,15 +1,11 @@
 import type { FastifyPluginAsync } from 'fastify'
+import { z } from 'zod'
 
-import {
-  listCategories,
-  listNotes,
-  readProblemNote,
-  saveProblemNote,
-  StaleNoteError,
-} from './notes.queries.js'
+import { listCategories, listNotes, readProblemNote, StaleNoteError } from './notes.queries.js'
 import { draftRequest, noteFilters, noteParams, saveRequest, topicParams } from './notes.schema.js'
 import { prepareNote, TopicError } from './prepare-note.js'
-import { listNotebooks, listTopics, readTopic, saveTopic } from './topics.queries.js'
+import { SaveConflictError, saveNote } from './save-note.js'
+import { listNotebooks, listTopics, readTopic } from './topics.queries.js'
 
 const notesRoutes: FastifyPluginAsync = async (app) => {
   app.get('/notebooks', () => listNotebooks())
@@ -69,19 +65,19 @@ const notesRoutes: FastifyPluginAsync = async (app) => {
   })
 
   app.post('/notes/save', async (request, reply) => {
+    const key = z.uuid().safeParse(request.headers['idempotency-key'])
+
+    if (!key.success) return reply.code(400).send({ error: 'Provide a UUID in Idempotency-Key' })
     const parsed = saveRequest.safeParse(request.body)
 
     if (!parsed.success) return reply.code(400).send({ error: 'Invalid note preview' })
 
     try {
-      if ('notebookSlug' in parsed.data) return { noteId: await saveTopic(parsed.data) }
-      const { leetcodeId, draft } = parsed.data
-
-      await saveProblemNote(parsed.data)
-
-      return { leetcodeId, attemptSaved: Boolean(draft.attempt) }
+      return await saveNote(parsed.data, key.data)
     } catch (error) {
-      if (error instanceof StaleNoteError) return reply.code(409).send({ error: error.message })
+      if (error instanceof StaleNoteError || error instanceof SaveConflictError) {
+        return reply.code(409).send({ error: error.message })
+      }
 
       return reply.code(500).send({ error: 'Could not save the note.' })
     }

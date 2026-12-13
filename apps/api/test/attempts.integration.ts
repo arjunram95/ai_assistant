@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
 import { pool } from '../src/database/index.js'
-import { listNotes, readProblemNote, saveProblemNote } from '../src/modules/notes/notes.queries.js'
-import type { NoteDraft } from '../src/modules/notes/notes.schema.js'
+import { listNotes, readProblemNote } from '../src/modules/notes/notes.queries.js'
+import type { NoteDraft, Preview } from '../src/modules/notes/notes.schema.js'
+import { saveNote } from '../src/modules/notes/save-note.js'
 import { createTemporaryTables } from './temporary-tables.js'
+
+const saveProblemNote = (preview: Preview) => saveNote(preview, randomUUID())
 
 const draft: NoteDraft = {
   title: 'Reverse Linked List',

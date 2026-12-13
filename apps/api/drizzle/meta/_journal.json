@@ -8,6 +8,13 @@
       "when": 1797159010175,
       "tag": "0000_notebook_baseline",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797165586785,
+      "tag": "0001_idempotent_note_saves",
+      "breakpoints": true
     }
   ]
 }

@@ -1,10 +1,10 @@
 import type {
   Category,
-  Detail,
   DraftRequest,
-  Entry,
   Notebook,
   Preview,
+  ProblemNoteDetail,
+  ProblemNoteSummary,
   SaveResult,
   Topic,
 } from './notes.types'
@@ -18,13 +18,17 @@ export class RequestError extends Error {
   }
 }
 
-async function request<T>(path: string, body?: object): Promise<T> {
+async function request<T>(
+  path: string,
+  body?: object,
+  headers?: Record<string, string>,
+): Promise<T> {
   const response = await fetch(
     '/api/' + path,
     body
       ? {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...headers },
           body: JSON.stringify(body),
         }
       : undefined,
@@ -40,13 +44,15 @@ async function request<T>(path: string, body?: object): Promise<T> {
 
 export const getCategories = () => request<Category[]>('categories')
 
-export const getNotes = () => request<Entry[]>('notes')
+export const getProblemNotes = () => request<ProblemNoteSummary[]>('notes')
 
-export const getNote = (id: number) => request<Detail>('notes/' + id)
+export const getProblemNote = (leetcodeId: number) =>
+  request<ProblemNoteDetail>('notes/' + leetcodeId)
 
 export const generate = (body: DraftRequest) => request<Preview>('notes/draft', body)
 
-export const save = (preview: Preview) => request<SaveResult>('notes/save', preview)
+export const save = (preview: Preview, key: string) =>
+  request<SaveResult>('notes/save', preview, { 'Idempotency-Key': key })
 
 export const getNotebooks = () => request<Notebook[]>('notebooks')
 

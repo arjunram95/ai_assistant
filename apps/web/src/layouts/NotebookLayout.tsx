@@ -13,7 +13,12 @@ import { Link, Outlet, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { BookCat } from '@/components/BookCat'
-import { useCategories, useNotebooks, useNotes, useTopics } from '@/modules/notes/api/notes.queries'
+import {
+  useCategories,
+  useNotebooks,
+  useProblemNotes,
+  useTopics,
+} from '@/modules/notes/api/notes.queries'
 
 function Directory({ search }: { search: string }) {
   const books = useNotebooks()
@@ -77,7 +82,7 @@ function Directory({ search }: { search: string }) {
 }
 
 function Problems({ query }: { query: string }) {
-  const notes = useNotes()
+  const notes = useProblemNotes()
   const categories = useCategories()
 
   if (notes.error || categories.error) {

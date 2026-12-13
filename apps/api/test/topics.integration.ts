@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { test, type TestContext } from 'node:test'
 
 import app from '../src/app.js'
@@ -7,8 +8,13 @@ import { createTemporaryTables } from './temporary-tables.js'
 
 const title = 'Consistent Hashing'
 const notebook = 'system_design'
-const post = (path: string, payload: object) =>
-  app.inject({ method: 'POST', url: '/api/notes/' + path, payload })
+const post = (path: string, payload: object, key: string = randomUUID()) =>
+  app.inject({
+    method: 'POST',
+    url: '/api/notes/' + path,
+    payload,
+    headers: { 'Idempotency-Key': key },
+  })
 
 function mockDrafts(t: TestContext) {
   process.env.OPENAI_API_KEY = 'test-only'
@@ -48,7 +54,8 @@ test('approved updates reuse a topic and preserve original contributions', async
   assert.deepEqual((await app.inject('/api/topics')).json(), [])
   assert.equal((await post('save', { ...preview, notebookSlug: 'leetcode' })).statusCode, 400)
   preview.draft.content = 'My edit.'
-  const { noteId } = (await post('save', preview)).json()
+  const key = randomUUID()
+  const { noteId } = (await post('save', preview, key)).json()
 
   assert.ok(noteId)
   assert.equal((await post('save', preview)).statusCode, 409)
@@ -61,6 +68,7 @@ test('approved updates reuse a topic and preserve original contributions', async
   assert.equal((await post('save', next)).statusCode, 409)
   const direct = (await post('draft', { noteId, update: 'Another observation.' })).json()
 
+  assert.deepEqual((await post('save', preview, key)).json(), { noteId })
   assert.equal(direct.previous, next.draft.content)
   assert.deepEqual(calls, [
     'study_destination',
