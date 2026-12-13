@@ -30,9 +30,8 @@ export function parseId(text: string) {
   return id;
 }
 
-export async function identifyProblem(
+export async function lookupProblem(
   input: string,
-  ask: (prompt: string) => Promise<string>,
   debug = false,
 ): Promise<ProblemReference | null> {
   const candidate = await suggestSlug(input).catch(() => {
@@ -45,7 +44,19 @@ export async function identifyProblem(
     if (online) return { leetcodeId: online.leetcodeId, online };
   }
 
+  return null;
+}
+
+export async function promptForNumber(ask: (prompt: string) => Promise<string>) {
   const answer = (await ask("No confirmed match. LeetCode number (Enter to skip)> ")).trim();
   if (!answer || answer === "/exit") return null;
   return { leetcodeId: parseId(answer) };
+}
+
+export async function identifyProblem(
+  input: string,
+  ask: (prompt: string) => Promise<string>,
+  debug = false,
+): Promise<ProblemReference | null> {
+  return (await lookupProblem(input, debug)) ?? (await promptForNumber(ask));
 }

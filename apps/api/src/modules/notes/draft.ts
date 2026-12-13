@@ -13,7 +13,7 @@ const attemptDraft = z.object({
   attemptedAt: z.iso.datetime().nullable(),
 });
 
-const noteDraft = z.object({
+export const noteDraft = z.object({
   title: z.string().trim().min(1),
   difficulty: z.enum(problemDifficulty.enumValues),
   category: z.enum(categoryList.map(({ slug }) => slug)),

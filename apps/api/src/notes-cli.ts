@@ -1,7 +1,7 @@
 import { pool } from "./database/index.js";
 import { categoryList } from "./database/category-list.js";
-import { identifyProblem, parseId, type ProblemReference } from "./modules/mentor/find-problem.js";
-import { draftNote } from "./modules/notes/draft.js";
+import { parseId, promptForNumber } from "./modules/mentor/find-problem.js";
+import { prepareNote, type Preview } from "./modules/notes/prepare-note.js";
 import {
   categoryHistory,
   findProblem,
@@ -22,18 +22,9 @@ async function read(id: number) {
 }
 
 async function review(
-  { leetcodeId, online }: ProblemReference,
-  update: string,
+  { leetcodeId, slug, draft, previous }: Preview,
   ask: (prompt: string) => Promise<string>,
 ) {
-  const existing = await findProblem(leetcodeId);
-  const previous = existing?.note?.content;
-  const problem = online ?? existing?.problem;
-  const draft = await draftNote(leetcodeId, update, previous, problem?.title);
-  draft.title = existing?.note?.title ?? problem?.title ?? draft.title;
-  draft.difficulty = problem?.difficulty ?? draft.difficulty;
-  draft.category = existing?.note?.categorySlug ?? draft.category;
-
   console.log(
     `# ${leetcodeId}. ${draft.title} · ${draft.difficulty} · ${draft.category}\n\n${draft.content}\n`,
   );
@@ -46,7 +37,7 @@ async function review(
   );
   if (answer.toLowerCase() === "note") draft.attempt = null;
   else if (!/^y(es)?$/i.test(answer)) return;
-  await saveProblemNote(leetcodeId, draft, previous, online?.slug);
+  await saveProblemNote(leetcodeId, draft, previous, slug);
   console.log(draft.attempt ? "Note and attempt saved." : "Note saved.");
 }
 
@@ -68,8 +59,13 @@ async function run() {
 
   const { ask, close } = openTerminal();
   try {
-    const match = id ? { leetcodeId: id } : await identifyProblem(update, ask);
-    if (match) await review(match, update, ask);
+    let preview = await prepareNote(update, id);
+    if (!preview) {
+      const manual = await promptForNumber(ask);
+      if (!manual) return;
+      preview = await prepareNote(update, manual.leetcodeId);
+    }
+    if (preview) await review(preview, ask);
   } finally {
     close();
   }

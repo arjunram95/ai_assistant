@@ -49,6 +49,19 @@ export async function categoryHistory(category: string) {
   }));
 }
 
+export async function readProblemNote(leetcodeId: number) {
+  const entry = await findProblem(leetcodeId);
+  if (!entry?.note) return null;
+  const history = await db
+    .select()
+    .from(attempts)
+    .where(eq(attempts.problemId, entry.problem.id))
+    .orderBy(asc(attempts.attemptedAt), asc(attempts.id));
+  return { ...entry, attempts: history };
+}
+
+export class StaleNoteError extends Error {}
+
 export async function saveProblemNote(
   leetcodeId: number,
   draft: NoteDraft,
@@ -70,14 +83,20 @@ export async function saveProblemNote(
       problemId = created.id;
     }
     if (previous === undefined) {
-      await tx.insert(notes).values({ problemId, title, categorySlug, content });
+      const created = await tx
+        .insert(notes)
+        .values({ problemId, title, categorySlug, content })
+        .onConflictDoNothing({ target: notes.problemId })
+        .returning({ id: notes.id });
+      if (!created.length) throw new StaleNoteError("Note already exists. Reopen it and retry.");
     } else {
       const updated = await tx
         .update(notes)
         .set({ content })
         .where(and(eq(notes.problemId, problemId), eq(notes.content, previous)))
         .returning({ id: notes.id });
-      if (!updated.length) throw new Error("The note changed since preview. Reopen it and retry.");
+      if (!updated.length)
+        throw new StaleNoteError("The note changed since preview. Reopen it and retry.");
     }
 
     if (draft.attempt) {

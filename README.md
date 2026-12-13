@@ -77,7 +77,7 @@ messages table contains data. Review and export those rows before clearing them.
 ## What lives where
 
 - [Notes CLI](apps/api/src/notes-cli.ts) calls the [notes module](apps/api/src/modules/notes)
-  directly. Neither Fastify nor the React starter needs to run.
+  directly. The terminal works without Fastify. React is still a starter.
 - [Drizzle schemas](apps/api/src/database/schema) organise Markdown notes by notebook
   and category. A note can reference a problem. Each problem has at most one note.
   The CLI currently writes LeetCode notes only. Standalone notes are supported by
@@ -98,6 +98,50 @@ extracted via Structured Outputs. A null slug skips the online lookup. The CLI p
 The public GraphQL endpoint may change or block requests. The manual fallback
 accepts your number without online verification. No catalogue import, database
 connection or note creation is involved in this mode.
+
+## Local notebook API
+
+Start PostgreSQL as above. From the repository root, start Fastify in one terminal.
+
+```sh
+pnpm --filter @ai-assistant/api dev
+```
+
+Try these reads in a second terminal. They require no model key. The detail URL
+uses the LeetCode number and returns the problem, current note and attempt history.
+It returns 404 until you save a note for that problem.
+
+```sh
+api=http://localhost:3000/api
+curl -sS "$api/categories"
+curl -sS "$api/notes?category=linked_list"
+curl -sS "$api/notes/206"
+```
+
+Generate a preview with a billable model call. Omit `leetcodeId` for automatic
+lookup. A 422 response means the lookup needs an explicit number.
+
+```sh
+preview=$(mktemp)
+curl -fsS "$api/notes/draft" --json '{"leetcodeId":206,"update":"Solved iteratively in 20 minutes."}' -o "$preview"
+cat "$preview"
+```
+
+Only after reviewing the preview, send it back to save. Set `draft.attempt`
+to null for a note-only save. A 409 means the note changed since preview.
+
+```sh
+curl -sS "$api/notes/save" --json "@$preview"
+curl -sS "$api/notes/206"
+```
+
+This API is for local use with no authentication. The integration tests use
+temporary tables on a migrated database and mock external model requests.
+
+```sh
+cd apps/api
+node --import tsx --test test/*.ts
+```
 
 ## Repository checks
 
