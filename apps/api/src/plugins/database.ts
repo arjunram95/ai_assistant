@@ -1,24 +1,25 @@
-import fp from "fastify-plugin";
-import type { FastifyPluginAsync } from "fastify";
-import { db, pool } from "../database/index.js";
+import type { FastifyPluginAsync } from 'fastify'
+import fp from 'fastify-plugin'
 
-declare module "fastify" {
+import { db, pool } from '../database/index.js'
+
+declare module 'fastify' {
   interface FastifyInstance {
-    db: typeof db;
+    db: typeof db
   }
 }
 
 const databasePlugin: FastifyPluginAsync = fp(
   async (fastify) => {
-    fastify.decorate("db", db);
+    fastify.decorate('db', db)
 
-    fastify.addHook("onClose", async () => {
-      await pool.end();
-    });
+    fastify.addHook('onClose', async () => {
+      await pool.end()
+    })
   },
   {
-    name: "database",
+    name: 'database',
   },
-);
+)
 
-export default databasePlugin;
+export default databasePlugin

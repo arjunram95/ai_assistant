@@ -1,11 +1,11 @@
-import type { FastifyPluginAsync } from "fastify";
+import type { FastifyPluginAsync } from 'fastify'
 
 const problemsRoutes: FastifyPluginAsync = async (fastify) => {
-  fastify.get("/", async () => {
+  fastify.get('/', async () => {
     return {
       problems: [],
-    };
-  });
-};
+    }
+  })
+}
 
-export default problemsRoutes;
+export default problemsRoutes
