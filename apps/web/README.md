@@ -1,73 +1,23 @@
-# React + TypeScript + Vite
+# Study notebook UI
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Follow the [local setup](../../README.md#local-setup), then run `pnpm dev` from
+the repository root. Vite proxies `/api` to Fastify on port 3000. The model key
+belongs in the API environment.
 
-Currently, two official plugins are available:
+## Follow a study update
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. [TanStack Router](src/router.tsx) opens the [study update form](src/modules/notes/components/StudyUpdateForm.tsx)
+   at `/`. Starting from an existing page fixes the destination.
+2. [NoteReview](src/modules/notes/components/NoteReview.tsx) shows the destination
+   and editable Markdown. A LeetCode draft can include an optional attempt.
+3. [TanStack Query mutations](src/modules/notes/api/notes.mutations.ts) keep the
+   save key for the lifetime of the review and invalidate cached notes after success.
+4. [ProblemNotePage](src/modules/notes/components/ProblemNotePage.tsx) loads a
+   problem by LeetCode number at `/notes/$leetcodeId`.
+   [TopicPage](src/modules/notes/components/TopicPage.tsx) loads a topic by its
+   database note ID at `/topics/$noteId`.
 
-## React Compiler
+## Theme
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+The [MUI theme](src/theme/retro.ts) defines the light and dark palettes,
+typography and component styles. Open `/playground` to preview changes with sample data.

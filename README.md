@@ -41,9 +41,10 @@ pnpm --filter @ai-assistant/api exec drizzle-kit migrate
 pnpm --filter @ai-assistant/api db:seed
 ```
 
-The consolidated migration expects a fresh database. If you still have the earlier
-six migrations applied, export any data you need and use a new database for this
-baseline. Re-running the seed skips existing slugs.
+If your database already uses `0000_notebook_baseline`, run the same migration
+command to apply pending changes in place. Re-running the seed skips existing slugs.
+If you still have the six migrations from before the baseline, export your data
+and use a separate fresh database for the current schema.
 
 ## Use the notebook
 
@@ -91,9 +92,10 @@ The prompt asks for faithful editing without unsolicited advice. Check for error
 before saving. Drafting uses one billable request and automatic routing adds
 one more. Reading notes requires no model key.
 
-**Save.** Approval saves the note, original input and link in one transaction,
-alongside any problem and approved attempt. If the saved text changed during
-review, reopen the note and try again.
+**Save.** Each review gets a UUID. The API records it with a hash of the
+validated preview in `study_entries`. The input, note, link and any problem
+or attempt commit together. Retrying the same save from the open review returns
+the original result. A new review gets a fresh key, even for the same problem.
 
 ### How the seven tables fit together
 
@@ -104,13 +106,12 @@ review, reopen the note and try again.
   `problems` holds the LeetCode number and references one of the fixed `categories`.
   The `attempts` table records individual sessions for a problem.
 - `study_entries` stores the exact input returned in the approved preview's `update`
-  field. Entries can be edited. Remove their links before deleting them. The `note_entries`
-  junction lets one original input contribute to several notes without duplicating it.
+  field. The `note_entries` table links each input to the note it contributed to.
 
 ### Current limits
 
 - Saving replaces the Markdown. Original inputs are preserved, but old Markdown versions cannot be restored.
-- Check the attempt preview to avoid recording a session twice. Unknown assistance
+- Starting another review for the same session can record a second attempt. Unknown assistance
   and duration stay unset. Undated attempts use save time and dates without a
   time use local noon. Attempts are not scored.
 - Each update targets one page. Multi-topic drafts and a view of original inputs are future work.
@@ -119,17 +120,18 @@ review, reopen the note and try again.
 
 Follow one session through the code in this order.
 
-| Area                | Where to start                                                                                                                                                                                  |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web navigation      | [TanStack Router routes](apps/web/src/router.tsx) and [notebook layout](apps/web/src/layouts/NotebookLayout.tsx)                                                                                |
-| Draft and review    | [Practice form](apps/web/src/modules/notes/components/PracticeForm.tsx) and [review screen](apps/web/src/modules/notes/components/NoteReview.tsx)                                               |
-| Server state        | [TanStack Query keys, requests and mutations](apps/web/src/modules/notes/api)                                                                                                                   |
-| HTTP boundary       | [Fastify routes and request validation](apps/api/src/modules/notes/notes.routes.ts)                                                                                                             |
-| AI workflow         | [Prepare a note](apps/api/src/modules/notes/prepare-note.ts), [identify a topic or problem](apps/api/src/modules/notes/identify.ts) and [generate a draft](apps/api/src/modules/notes/draft.ts) |
-| Validation          | [Note schemas](apps/api/src/modules/notes/notes.schema.ts)                                                                                                                                      |
-| Model configuration | [OpenAI client](apps/api/src/lib/openai.ts)                                                                                                                                                     |
-| Storage             | [Queries and transactions](apps/api/src/modules/notes/notes.queries.ts), [Drizzle schemas](apps/api/src/database/schema) and [migrations](apps/api/drizzle)                                     |
-| Verification        | [API tests](apps/api/test)                                                                                                                                                                      |
+| Area                | Where to start                                                                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Web navigation      | [TanStack Router routes](apps/web/src/router.tsx) and [notebook layout](apps/web/src/layouts/NotebookLayout.tsx)                                                                                       |
+| Draft and review    | [Study update form](apps/web/src/modules/notes/components/StudyUpdateForm.tsx) and [review screen](apps/web/src/modules/notes/components/NoteReview.tsx)                                               |
+| Server state        | [TanStack Query keys, requests and mutations](apps/web/src/modules/notes/api)                                                                                                                          |
+| HTTP boundary       | [Fastify routes and request validation](apps/api/src/modules/notes/notes.routes.ts)                                                                                                                    |
+| AI workflow         | [Prepare a note](apps/api/src/modules/notes/prepare-note.ts), [identify a topic or problem](apps/api/src/modules/notes/identify.ts) and [generate a draft](apps/api/src/modules/notes/draft.ts)        |
+| Validation          | [Note schemas](apps/api/src/modules/notes/notes.schema.ts)                                                                                                                                             |
+| Model configuration | [OpenAI client](apps/api/src/lib/openai.ts)                                                                                                                                                            |
+| Storage             | [Save transaction and retries](apps/api/src/modules/notes/save-note.ts), [problem queries](apps/api/src/modules/notes/notes.queries.ts), [topic queries](apps/api/src/modules/notes/topics.queries.ts) |
+| Database            | [Drizzle schemas](apps/api/src/database/schema) and [migrations](apps/api/drizzle)                                                                                                                     |
+| Verification        | [API tests](apps/api/test)                                                                                                                                                                             |
 
 ## Local notebook API
 
@@ -164,10 +166,13 @@ cat "$preview"
 ```
 
 Review the preview and send it back with the original `update` field intact. For LeetCode, set `draft.attempt`
-to null for a note-only save. A 409 means the note changed since preview.
+to null for a note-only save. Generate one UUID per review. Retry the same save
+with the same key to receive the original result without duplicating history.
+A 409 means the preview is stale or the key was already used with different data.
 
 ```sh
-curl -sS "$api/notes/save" --json "@$preview"
+key=$(node -p "crypto.randomUUID()")
+curl -sS "$api/notes/save" -H "Idempotency-Key: $key" --json "@$preview"
 curl -sS "$api/notes/206"
 ```
 

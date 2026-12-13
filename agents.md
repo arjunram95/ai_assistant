@@ -33,15 +33,18 @@ Learning and enjoyment are more important than delivery speed, feature count or 
 
 ## Current Direction
 
-The first iteration is a personal study notebook. Make it useful immediately after a LeetCode session. The React notebook uses Fastify. Keep the first workflow scoped to LeetCode problems.
+The React app and Fastify API support four fixed notebooks. LeetCode keeps one page per problem, one category per problem and optional attempt history. System Design, Agentic System Design and General use topic pages.
 
-- Keep one evolving Markdown note per problem. Preserve personal mistakes and insights. Separate reported work from mentor suggestions and point out meaningful interview follow-ups without grading.
-- Keep attempt history separate. Reviewing an alternative approach does not mean the learner attempted it or used help on their original solution.
-- Save deliberate notebook changes. Avoid logging conversations or raw model replies. Keep reading and browsing notes independent of the model.
-- Use one category per note. Notes can exist without a problem. Only DSA is active today, but keep general note storage useful for future subjects such as system design, AI engineering and databases.
-- Defer scoring, learner profiles, RAG and agent workflows until real notebook use justifies them.
+- Polish the learner's own observations. Preserve uncertainty, mistakes and open questions. Keep model knowledge, advice and grading out of the saved note.
+- Draft one page at a time. Show the destination and editable Markdown before saving. Reading and browsing should work without a model key.
+- Save the original study input alongside the approved note. Keep attempts separate and distinguish trying a solution from reviewing it.
+- Preserve real notebook data when changing the schema. Use temporary tables for integration tests.
 
-See README.md for commands and PROGRESS.md for the current handoff when available. Show the key commands and decisions when implementing changes, and skip basic tutorials unless requested.
+See README.md for commands. Show the key commands and decisions when implementing changes, and skip basic tutorials unless requested.
+
+## Session handoff
+
+When resuming work, read PROGRESS.md if present. It is a local, gitignored handoff. Keep the numbered review list and next learning goal up to date when decisions change. Leave deferred items for a future discussion.
 
 ## Guiding Principle
 

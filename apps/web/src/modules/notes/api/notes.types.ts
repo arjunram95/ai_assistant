@@ -20,9 +20,9 @@ export type ProblemPreview = {
   }
 }
 
-export type Entry = { title: string; leetcodeId: number; category: string }
+export type ProblemNoteSummary = { title: string; leetcodeId: number; category: string }
 
-export type Detail = {
+export type ProblemNoteDetail = {
   problem: { difficulty: string; slug: string | null }
   note: { title: string; content: string }
   attempts: Attempt[]

@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import { useTopic } from '../api/notes.queries'
 import { Markdown } from './Markdown'
-import { PracticeForm } from './PracticeForm'
+import { StudyUpdateForm } from './StudyUpdateForm'
 
 export function TopicPage() {
   const { noteId } = useParams({ from: '/notebook/topics/$noteId' })
@@ -18,7 +18,7 @@ function TopicView({ id }: { id: number }) {
 
   if (isLoading) return <LinearProgress />
   if (!data) return <Alert severity="warning">{error?.message ?? 'Invalid topic'}</Alert>
-  if (writing) return <PracticeForm topic={data} onClose={() => setWriting(false)} />
+  if (writing) return <StudyUpdateForm topic={data} onClose={() => setWriting(false)} />
 
   return (
     <Stack spacing={2}>
