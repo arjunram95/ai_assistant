@@ -2,9 +2,14 @@ import { and, asc, eq } from 'drizzle-orm'
 
 import { db } from '../../database/index.js'
 import { attempts } from '../../database/schema/attempts.js'
+import { categories } from '../../database/schema/categories.js'
 import { notes } from '../../database/schema/notes.js'
 import { problems } from '../../database/schema/problems.js'
-import type { NoteDraft } from './draft.js'
+import type { NoteDraft } from './notes.schema.js'
+
+export function listCategories() {
+  return db.select().from(categories).orderBy(categories.name)
+}
 
 export async function findProblem(leetcodeId: number) {
   const [row] = await db
@@ -23,35 +28,6 @@ export function listNotes(category?: string) {
     .leftJoin(problems, eq(problems.id, notes.problemId))
     .where(category ? eq(notes.categorySlug, category) : undefined)
     .orderBy(asc(notes.categorySlug), asc(notes.title))
-}
-
-export async function categoryHistory(category: string) {
-  const entries = await db
-    .select({ note: notes, leetcodeId: problems.leetcodeId })
-    .from(notes)
-    .leftJoin(problems, eq(notes.problemId, problems.id))
-    .where(eq(notes.categorySlug, category))
-    .orderBy(asc(notes.title))
-  const sessions = await db
-    .select({ attempt: attempts })
-    .from(attempts)
-    .innerJoin(notes, eq(notes.problemId, attempts.problemId))
-    .where(eq(notes.categorySlug, category))
-    .orderBy(asc(attempts.attemptedAt), asc(attempts.id))
-  const byProblem = new Map<number, (typeof attempts.$inferSelect)[]>()
-
-  for (const { attempt } of sessions) {
-    const history = byProblem.get(attempt.problemId) ?? []
-
-    history.push(attempt)
-    byProblem.set(attempt.problemId, history)
-  }
-
-  return entries.map(({ note, leetcodeId }) => ({
-    leetcodeId,
-    note,
-    attempts: note.problemId === null ? [] : (byProblem.get(note.problemId) ?? []),
-  }))
 }
 
 export async function readProblemNote(leetcodeId: number) {

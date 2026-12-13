@@ -4,11 +4,11 @@ import { useState } from 'react'
 
 import { RequestError } from '../api/notes.api'
 import { useDraft } from '../api/notes.mutations'
-import { Review } from './Review'
+import { NoteReview } from './NoteReview'
 
 type Props = { id?: number; onClose?: () => void }
 
-export function Practice({ id, onClose }: Props) {
+export function PracticeForm({ id, onClose }: Props) {
   const [text, setText] = useState('')
   const [number, setNumber] = useState('')
   const draft = useDraft()
@@ -18,7 +18,7 @@ export function Practice({ id, onClose }: Props) {
     draft.mutate({ update: text.trim(), leetcodeId: problem })
   }
 
-  if (draft.data) return <Review preview={draft.data} back={draft.reset} onSaved={onClose} />
+  if (draft.data) return <NoteReview preview={draft.data} back={draft.reset} onSaved={onClose} />
 
   return (
     <Stack spacing={3}>
@@ -82,7 +82,6 @@ function ProblemNumber({
 
   return (
     <>
-      {' '}
       {!id && (
         <TextField
           label="LeetCode number (optional)"

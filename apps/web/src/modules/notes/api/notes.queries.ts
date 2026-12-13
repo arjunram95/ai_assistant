@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { getCategories, getNote, getNotes } from './notes.api'
-import { noteKeys } from './notes.keys'
+import { categoryKeys, noteKeys } from './notes.keys'
 
-export const useCategories = () => useQuery({ queryKey: ['categories'], queryFn: getCategories })
+export const useCategories = () => useQuery({ queryKey: categoryKeys.all, queryFn: getCategories })
 
 export const useNotes = () => useQuery({ queryKey: noteKeys.list, queryFn: getNotes })
 

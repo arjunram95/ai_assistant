@@ -10,14 +10,14 @@ import {
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import type { Preview } from '../api/notes.api'
 import { useSaveNote } from '../api/notes.mutations'
+import type { Preview } from '../api/notes.types'
+import { AttemptSummary } from './AttemptSummary'
 import { Markdown } from './Markdown'
-import { Session } from './Session'
 
 type Props = { preview: Preview; back: () => void; onSaved?: () => void }
 
-export function Review({ preview, back, onSaved }: Props) {
+export function NoteReview({ preview, back, onSaved }: Props) {
   const { draft, leetcodeId } = preview
   const [content, setContent] = useState(draft.content)
   const [edit, setEdit] = useState(false)
@@ -61,7 +61,7 @@ export function Review({ preview, back, onSaved }: Props) {
               />
             }
           />
-          <Session attempt={draft.attempt} />
+          <AttemptSummary attempt={draft.attempt} />
         </Stack>
       )}
       {save.error && <Alert severity="error">{save.error.message}</Alert>}
@@ -82,7 +82,6 @@ function ReviewHeading({ preview }: { preview: Preview }) {
 
   return (
     <>
-      {' '}
       <Typography variant="overline">
         {previous === undefined ? 'Create' : 'Update'} note for #{leetcodeId}
       </Typography>

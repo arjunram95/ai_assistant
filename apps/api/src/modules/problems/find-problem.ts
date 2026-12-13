@@ -1,15 +1,15 @@
-import OpenAI from 'openai'
 import { zodTextFormat } from 'openai/helpers/zod'
 import { z } from 'zod'
 
-import { type LeetCodeProblem, lookupSlug, slug } from '../problems/leetcode.js'
+import { createModelClient } from '../../lib/openai.js'
+import { type LeetCodeProblem, lookupSlug, slug } from './leetcode.js'
 
 const problemMatch = z.object({ slug: slug.nullable() })
 
 async function suggestSlug(input: string) {
-  const client = new OpenAI({ timeout: 30000, maxRetries: 0 })
+  const { client, model } = createModelClient()
   const response = await client.responses.parse({
-    model: process.env.AI_MODEL?.trim() || 'gpt-6-luna',
+    model,
     input,
     store: false,
     max_output_tokens: 1024,

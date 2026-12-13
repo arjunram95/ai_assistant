@@ -3,3 +3,5 @@ export const noteKeys = {
   list: ['notes', 'list'] as const,
   detail: (id: number) => ['notes', 'detail', id] as const,
 }
+
+export const categoryKeys = { all: ['categories'] as const }

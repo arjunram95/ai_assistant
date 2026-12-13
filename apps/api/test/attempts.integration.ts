@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { pool } from '../src/database/index.js'
-import type { NoteDraft } from '../src/modules/notes/draft.js'
-import { categoryHistory, saveProblemNote } from '../src/modules/notes/notes.queries.js'
+import { listNotes, readProblemNote, saveProblemNote } from '../src/modules/notes/notes.queries.js'
+import type { NoteDraft } from '../src/modules/notes/notes.schema.js'
 
-test('category history keeps earlier attempts and rolls back failed updates', async (t) => {
+test('problem history keeps earlier attempts and rolls back failed updates', async (t) => {
   t.after(() => pool.end())
   // Restrict this test process to temporary tables, even if the pool reconnects.
   pool.options.options = '-c search_path=pg_temp'
@@ -35,7 +35,7 @@ test('category history keeps earlier attempts and rolls back failed updates', as
     assistance: 'none' as const,
     durationMinutes: 10,
     observations: null,
-    attemptedAt: null,
+    attemptedAt: '2026-12-02T10:00:00Z',
   }
 
   await saveProblemNote(206, { ...draft, content: 'Revisit', attempt: solved }, 'Edit')
@@ -43,15 +43,20 @@ test('category history keeps earlier attempts and rolls back failed updates', as
   await assert.rejects(
     saveProblemNote(206, { ...draft, attempt: { ...solved, durationMinutes: -1 } }, 'Revisit'),
   )
-  const rows = await categoryHistory('linked_list')
+  const rows = await listNotes('linked_list')
+  const entry = await readProblemNote(206)
 
-  assert.equal(rows.length, 1)
-  assert.equal(rows[0].note.content, 'Revisit')
   assert.deepEqual(
-    rows[0].attempts.map((a) => a.outcome),
+    rows.map((row) => row.leetcodeId),
+    [206],
+  )
+  assert.ok(entry?.note)
+  assert.equal(entry.note.content, 'Revisit')
+  assert.deepEqual(
+    entry.attempts.map((a) => a.outcome),
     ['unsolved', 'solved'],
   )
-  assert.equal(rows[0].attempts[0].assistance, null)
-  assert.equal(rows[0].attempts[0].observations, 'Lost next pointer')
-  assert.equal(rows[0].attempts[1].score, null)
+  assert.equal(entry.attempts[0].assistance, null)
+  assert.equal(entry.attempts[0].observations, 'Lost next pointer')
+  assert.equal(entry.attempts[1].score, null)
 })

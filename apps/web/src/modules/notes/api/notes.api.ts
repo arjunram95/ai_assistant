@@ -1,31 +1,4 @@
-export type Attempt = {
-  outcome: 'solved' | 'unsolved'
-  assistance: string | null
-  durationMinutes: number | null
-  observations: string | null
-  attemptedAt: string | null
-}
-
-export type Preview = {
-  leetcodeId: number
-  previous?: string
-  slug?: string
-  draft: {
-    title: string
-    difficulty: string
-    category: string
-    content: string
-    attempt: Attempt | null
-  }
-}
-
-type Entry = { title: string; leetcodeId: number | null; category: string }
-
-type Detail = {
-  problem: { difficulty: string; slug: string | null }
-  note: { title: string; content: string }
-  attempts: Attempt[]
-}
+import type { Category, Detail, DraftRequest, Entry, Preview, SaveResult } from './notes.types'
 
 export class RequestError extends Error {
   status: number
@@ -56,14 +29,12 @@ async function request<T>(path: string, body?: object): Promise<T> {
   return result
 }
 
-export const getCategories = () =>
-  request<{ slug: string; name: string; notebookSlug: string }[]>('categories')
+export const getCategories = () => request<Category[]>('categories')
 
 export const getNotes = () => request<Entry[]>('notes')
 
 export const getNote = (id: number) => request<Detail>('notes/' + id)
 
-export const generate = (body: { update: string; leetcodeId?: number }) =>
-  request<Preview>('notes/draft', body)
+export const generate = (body: DraftRequest) => request<Preview>('notes/draft', body)
 
-export const save = (preview: Preview) => request<{ leetcodeId: number }>('notes/save', preview)
+export const save = (preview: Preview) => request<SaveResult>('notes/save', preview)

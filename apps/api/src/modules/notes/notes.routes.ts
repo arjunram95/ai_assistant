@@ -1,24 +1,20 @@
 import type { FastifyPluginAsync } from 'fastify'
-import { z } from 'zod'
 
-import { categories } from '../../database/schema/categories.js'
-import { listNotes, readProblemNote, saveProblemNote, StaleNoteError } from './notes.queries.js'
-import { prepareNote, previewSchema, problemNumber } from './prepare-note.js'
-
-const draftRequest = z.object({
-  update: z.string().trim().min(1),
-  leetcodeId: problemNumber.optional(),
-})
-const filters = z.object({ category: z.string().trim().min(1).optional() })
-const params = z.object({
-  leetcodeId: z.string().regex(/^\d+$/).transform(Number).pipe(problemNumber),
-})
+import {
+  listCategories,
+  listNotes,
+  readProblemNote,
+  saveProblemNote,
+  StaleNoteError,
+} from './notes.queries.js'
+import { draftRequest, noteFilters, noteParams, previewSchema } from './notes.schema.js'
+import { prepareNote } from './prepare-note.js'
 
 const notesRoutes: FastifyPluginAsync = async (app) => {
-  app.get('/categories', () => app.db.select().from(categories).orderBy(categories.name))
+  app.get('/categories', () => listCategories())
 
   app.get('/notes', async (request, reply) => {
-    const query = filters.safeParse(request.query)
+    const query = noteFilters.safeParse(request.query)
 
     if (!query.success) return reply.code(400).send({ error: 'Invalid category' })
 
@@ -26,7 +22,7 @@ const notesRoutes: FastifyPluginAsync = async (app) => {
   })
 
   app.get('/notes/:leetcodeId', async (request, reply) => {
-    const parsed = params.safeParse(request.params)
+    const parsed = noteParams.safeParse(request.params)
 
     if (!parsed.success) return reply.code(400).send({ error: 'Invalid LeetCode number' })
     const entry = await readProblemNote(parsed.data.leetcodeId)

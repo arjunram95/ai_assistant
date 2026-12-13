@@ -1,28 +1,7 @@
-import OpenAI from 'openai'
 import { zodTextFormat } from 'openai/helpers/zod'
-import { z } from 'zod'
 
-import { categoryList } from '../../database/category-list.js'
-import { attemptAssistance, attemptOutcome } from '../../database/schema/attempts.js'
-import { problemDifficulty } from '../../database/schema/problems.js'
-
-const attemptDraft = z.object({
-  outcome: z.enum(attemptOutcome.enumValues),
-  assistance: z.enum(attemptAssistance.enumValues).nullable(),
-  durationMinutes: z.int().nonnegative().max(2147483647).nullable(),
-  observations: z.string().nullable(),
-  attemptedAt: z.iso.datetime().nullable(),
-})
-
-export const noteDraft = z.object({
-  title: z.string().trim().min(1),
-  difficulty: z.enum(problemDifficulty.enumValues),
-  category: z.enum(categoryList.map(({ slug }) => slug)),
-  attempt: attemptDraft.nullable(),
-  content: z.string().trim().min(1),
-})
-
-export type NoteDraft = z.infer<typeof noteDraft>
+import { createModelClient } from '../../lib/openai.js'
+import { noteDraft } from './notes.schema.js'
 
 export async function draftNote(
   leetcodeId: number,
@@ -30,9 +9,9 @@ export async function draftNote(
   previous?: string,
   title?: string,
 ) {
-  const client = new OpenAI({ timeout: 30000, maxRetries: 0 })
+  const { client, model } = createModelClient()
   const response = await client.responses.create({
-    model: process.env.AI_MODEL?.trim() || 'gpt-6-luna',
+    model,
     store: false,
     max_output_tokens: 2048,
     input: JSON.stringify({

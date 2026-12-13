@@ -1,8 +1,8 @@
 import { Stack, Typography } from '@mui/material'
 
-import type { Attempt } from '../api/notes.api'
+import type { Attempt } from '../api/notes.types'
 
-export function Session({ attempt }: { attempt: Attempt }) {
+export function AttemptSummary({ attempt }: { attempt: Attempt }) {
   const meta = [
     attempt.outcome,
     attempt.assistance === 'none' ? 'independent' : attempt.assistance,

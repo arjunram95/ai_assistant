@@ -12,11 +12,11 @@ import {
 import { useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import type { Attempt } from '../api/notes.api'
 import { useNote } from '../api/notes.queries'
+import type { Attempt } from '../api/notes.types'
+import { AttemptSummary } from './AttemptSummary'
 import { Markdown } from './Markdown'
-import { Practice } from './Practice'
-import { Session } from './Session'
+import { PracticeForm } from './PracticeForm'
 
 function History({ sessions }: { sessions: Attempt[] }) {
   if (!sessions.length) return <Typography>No attempts recorded yet.</Typography>
@@ -24,7 +24,7 @@ function History({ sessions }: { sessions: Attempt[] }) {
   return (
     <Stack spacing={2} divider={<Divider />}>
       {sessions.map((attempt, i) => (
-        <Session key={i} attempt={attempt} />
+        <AttemptSummary key={i} attempt={attempt} />
       ))}
     </Stack>
   )
@@ -43,7 +43,7 @@ function Note({ id }: { id: number }) {
 
   if (isLoading) return <LinearProgress />
   if (!data) return <Alert severity="warning">{error?.message ?? 'Invalid LeetCode number'}</Alert>
-  if (writing) return <Practice id={id} onClose={() => setWriting(false)} />
+  if (writing) return <PracticeForm id={id} onClose={() => setWriting(false)} />
 
   return (
     <Stack spacing={2}>

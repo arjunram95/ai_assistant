@@ -5,7 +5,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "pnpm --filter @ai-assistant/api test",
     "dev": "pnpm --parallel --filter @ai-assistant/api --filter @ai-assistant/web run dev",
     "lint": "eslint .",
     "lint:strict": "eslint . --max-warnings 0",

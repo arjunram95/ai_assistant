@@ -1,20 +1,7 @@
-import { z } from 'zod'
-
-import { lookupProblem, type ProblemReference } from '../mentor/find-problem.js'
-import { slug } from '../problems/leetcode.js'
-import { draftNote, noteDraft } from './draft.js'
+import { lookupProblem, type ProblemReference } from '../problems/find-problem.js'
+import { draftNote } from './draft.js'
 import { findProblem } from './notes.queries.js'
-
-export const problemNumber = z.int().positive().max(2147483647)
-
-export const previewSchema = z.object({
-  leetcodeId: problemNumber,
-  slug: slug.optional(),
-  previous: z.string().optional(),
-  draft: noteDraft,
-})
-
-export type Preview = z.infer<typeof previewSchema>
+import type { Preview } from './notes.schema.js'
 
 export async function prepareNote(update: string, id?: number): Promise<Preview | null> {
   const match: ProblemReference | null = id ? { leetcodeId: id } : await lookupProblem(update)

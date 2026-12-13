@@ -230,9 +230,6 @@ importers:
       fastify:
         specifier: ^5.12.8
         version: 5.12.8
-      fastify-plugin:
-        specifier: ^6.0.1
-        version: 6.0.1
       openai:
         specifier: ^7.72.0
         version: 7.72.0(zod@4.6.7)
@@ -261,9 +258,6 @@ importers:
 
   apps/web:
     dependencies:
-      '@ai-assistant/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       '@emotion/react':
         specifier: ^11.14.0
         version: 11.14.0(@types/react@19.3.3)(react@19.3.1)
@@ -340,8 +334,6 @@ importers:
       vite:
         specifier: ^8.4.0
         version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-
-  packages/shared: {}
 
 packages:
 
@@ -1954,9 +1946,6 @@ packages:
 
   fast-uri@4.2.4:
     resolution: {integrity: sha512-ARrctoImibWG27hlPe0Gc93d6HwZBYipqd9QhnXyYzS101vKmqx2J/1R8kzhnnYTph0umtJqu9rqIuYtVDaAOg==}
-
-  fastify-plugin@6.0.1:
-    resolution: {integrity: sha512-4wW4RxSmvPXLrh5mgQEiu43qU3bw44N2ss4FTkTkQIbprUhE+/s43QX0j/ttcztdWK7PEkHqVthdc5GdEGDvjA==}
 
   fastify@5.12.8:
     resolution: {integrity: sha512-moP8exb2sCHLUbJkwp+I6C0padhy4D8lp0SdmzY7HhSdZuqm7O/u3o2aq7u8okaQ//33QDzj3G/u+FsSdB8Qzw==}
@@ -4390,8 +4379,6 @@ snapshots:
   fast-uri@3.1.9: {}
 
   fast-uri@4.2.4: {}
-
-  fastify-plugin@6.0.1: {}
 
   fastify@5.12.8:
     dependencies:

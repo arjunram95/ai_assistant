@@ -23,14 +23,15 @@ pnpm install
 docker compose up -d postgres
 ```
 
-Set these values in the ignored `apps/api/.env` file. The database URL matches the
-local Compose service. The model key is only needed for AI features.
+For a fresh checkout, copy [the example environment file](apps/api/.env.example).
+The command preserves an existing local configuration.
 
-```dotenv
-DATABASE_URL=postgresql://ai_assistant:local_dev_password@localhost:5432/ai_assistant
-OPENAI_API_KEY=
-AI_MODEL=gpt-6-luna
+```sh
+cp -n apps/api/.env.example apps/api/.env
 ```
+
+Set `OPENAI_API_KEY` in `apps/api/.env` for AI features. The example database URL
+matches Docker Compose. `AI_MODEL` selects the model for both lookup and drafting.
 
 Once PostgreSQL is healthy, create the tables and seed the 22 DSA categories.
 
@@ -105,15 +106,17 @@ during review, the save is rejected. Reopen the note before trying again.
 
 Follow one session through the code in this order.
 
-| Area             | Where to start                                                                                                                                                                              |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web navigation   | [TanStack Router routes](apps/web/src/router.tsx) and [notebook layout](apps/web/src/layouts/NotebookLayout.tsx)                                                                            |
-| Draft and review | [Practice form](apps/web/src/modules/notes/components/Practice.tsx) and [review screen](apps/web/src/modules/notes/components/Review.tsx)                                                   |
-| Server state     | [TanStack Query keys, requests and mutations](apps/web/src/modules/notes/api)                                                                                                               |
-| HTTP boundary    | [Fastify routes and request validation](apps/api/src/modules/notes/notes.routes.ts)                                                                                                         |
-| AI workflow      | [Prepare a note](apps/api/src/modules/notes/prepare-note.ts), [identify a problem](apps/api/src/modules/mentor/find-problem.ts) and [generate a draft](apps/api/src/modules/notes/draft.ts) |
-| Storage          | [Queries and transactions](apps/api/src/modules/notes/notes.queries.ts), [Drizzle schemas](apps/api/src/database/schema) and [migrations](apps/api/drizzle)                                 |
-| Verification     | [API tests](apps/api/test)                                                                                                                                                                  |
+| Area                | Where to start                                                                                                                                                                                |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web navigation      | [TanStack Router routes](apps/web/src/router.tsx) and [notebook layout](apps/web/src/layouts/NotebookLayout.tsx)                                                                              |
+| Draft and review    | [Practice form](apps/web/src/modules/notes/components/PracticeForm.tsx) and [review screen](apps/web/src/modules/notes/components/NoteReview.tsx)                                             |
+| Server state        | [TanStack Query keys, requests and mutations](apps/web/src/modules/notes/api)                                                                                                                 |
+| HTTP boundary       | [Fastify routes and request validation](apps/api/src/modules/notes/notes.routes.ts)                                                                                                           |
+| AI workflow         | [Prepare a note](apps/api/src/modules/notes/prepare-note.ts), [identify a problem](apps/api/src/modules/problems/find-problem.ts) and [generate a draft](apps/api/src/modules/notes/draft.ts) |
+| Validation          | [Note schemas](apps/api/src/modules/notes/notes.schema.ts)                                                                                                                                    |
+| Model configuration | [OpenAI client](apps/api/src/lib/openai.ts)                                                                                                                                                   |
+| Storage             | [Queries and transactions](apps/api/src/modules/notes/notes.queries.ts), [Drizzle schemas](apps/api/src/database/schema) and [migrations](apps/api/drizzle)                                   |
+| Verification        | [API tests](apps/api/test)                                                                                                                                                                    |
 
 ## Local notebook API
 
@@ -170,10 +173,10 @@ pnpm --filter @ai-assistant/web build
 ```
 
 Run the API tests against a migrated local database. Integration tests use temporary
-tables and mock external requests. The root `pnpm test` script is still a placeholder.
+tables and mock external requests. Run the suite from the repository root.
 
 ```sh
-(cd apps/api && node --import tsx --test test/*.ts)
+pnpm test
 ```
 
 Use `pnpm lint:fix` and `pnpm format` for automatic fixes.

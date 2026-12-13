@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
 
-import { lookupProblem } from '../src/modules/mentor/find-problem.js'
+import { lookupProblem } from '../src/modules/problems/find-problem.js'
 
 function useTestKey(t: TestContext) {
   const original = process.env.OPENAI_API_KEY
