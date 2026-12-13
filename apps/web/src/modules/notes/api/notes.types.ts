@@ -6,7 +6,8 @@ export type Attempt = {
   attemptedAt: string | null
 }
 
-export type Preview = {
+export type ProblemPreview = {
+  update: string
   leetcodeId: number
   previous?: string
   slug?: string
@@ -19,7 +20,7 @@ export type Preview = {
   }
 }
 
-export type Entry = { title: string; leetcodeId: number | null; category: string }
+export type Entry = { title: string; leetcodeId: number; category: string }
 
 export type Detail = {
   problem: { difficulty: string; slug: string | null }
@@ -27,8 +28,22 @@ export type Detail = {
   attempts: Attempt[]
 }
 
-export type Category = { slug: string; name: string; notebookSlug: string }
+export type Category = { slug: string; name: string }
 
-export type DraftRequest = { update: string; leetcodeId?: number }
+export type DraftRequest = { update: string; leetcodeId?: number; noteId?: number }
 
-export type SaveResult = { leetcodeId: number; attemptSaved: boolean }
+export type SaveResult = { leetcodeId: number; attemptSaved: boolean } | { noteId: number }
+
+export type Notebook = { slug: string; name: string }
+
+export type Topic = { id: number; title: string; notebookSlug: string }
+
+export type TopicPreview = {
+  update: string
+  notebookSlug: string
+  noteId?: number
+  previous?: string
+  draft: { title: string; content: string; attempt?: never }
+}
+
+export type Preview = ProblemPreview | TopicPreview

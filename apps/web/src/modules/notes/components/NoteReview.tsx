@@ -11,25 +11,24 @@ import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { useSaveNote } from '../api/notes.mutations'
-import type { Preview } from '../api/notes.types'
+import type { Preview, SaveResult } from '../api/notes.types'
 import { AttemptSummary } from './AttemptSummary'
 import { Markdown } from './Markdown'
 
 type Props = { preview: Preview; back: () => void; onSaved?: () => void }
 
 export function NoteReview({ preview, back, onSaved }: Props) {
-  const { draft, leetcodeId } = preview
+  const { draft } = preview
   const [content, setContent] = useState(draft.content)
   const [edit, setEdit] = useState(false)
   const [record, setRecord] = useState(true)
-  const finish = useFinishReview(leetcodeId, onSaved)
+  const finish = useFinishReview(onSaved)
   const save = useSaveNote()
 
   function approve() {
-    const attempt = record ? draft.attempt : null
-    const edited = { ...draft, content, attempt }
+    const edited = editPreview(preview, content, record)
 
-    save.mutate({ ...preview, draft: edited }, { onSuccess: finish })
+    save.mutate(edited, { onSuccess: finish })
   }
 
   return (
@@ -77,27 +76,44 @@ export function NoteReview({ preview, back, onSaved }: Props) {
   )
 }
 
+function editPreview(preview: Preview, content: string, record: boolean): Preview {
+  if ('notebookSlug' in preview) return { ...preview, draft: { ...preview.draft, content } }
+
+  const attempt = record ? preview.draft.attempt : null
+
+  return { ...preview, draft: { ...preview.draft, content, attempt } }
+}
+
 function ReviewHeading({ preview }: { preview: Preview }) {
-  const { draft, leetcodeId, previous } = preview
+  const destination =
+    'notebookSlug' in preview
+      ? preview.notebookSlug.replaceAll('_', ' ')
+      : 'LeetCode #' + preview.leetcodeId
 
   return (
     <>
       <Typography variant="overline">
-        {previous === undefined ? 'Create' : 'Update'} note for #{leetcodeId}
+        {preview.previous === undefined ? 'Create' : 'Update'} note · {destination}
       </Typography>
-      <Typography variant="h1">{draft.title}</Typography>
-      <Typography>
-        {draft.category.replaceAll('_', ' ')} · {draft.difficulty}
-      </Typography>
+      <Typography variant="h1">{preview.draft.title}</Typography>
+      {'leetcodeId' in preview && (
+        <Typography>
+          {preview.draft.category.replaceAll('_', ' ')} · {preview.draft.difficulty}
+        </Typography>
+      )}
     </>
   )
 }
 
-function useFinishReview(leetcodeId: number, onSaved?: () => void) {
+function useFinishReview(onSaved?: () => void) {
   const navigate = useNavigate()
 
-  return () => {
+  return (result: SaveResult) => {
     onSaved?.()
-    void navigate({ to: '/notes/$leetcodeId', params: { leetcodeId: String(leetcodeId) } })
+    if ('noteId' in result) {
+      void navigate({ to: '/topics/$noteId', params: { noteId: String(result.noteId) } })
+    } else {
+      void navigate({ to: '/notes/$leetcodeId', params: { leetcodeId: String(result.leetcodeId) } })
+    }
   }
 }

@@ -4,6 +4,7 @@ import App from './App'
 import { NotebookLayout } from './layouts/NotebookLayout'
 import { NotePage } from './modules/notes/components/NotePage'
 import { PracticeForm } from './modules/notes/components/PracticeForm'
+import { TopicPage } from './modules/notes/components/TopicPage'
 import { Playground } from './playground/Playground'
 
 const root = createRootRoute({
@@ -21,12 +22,17 @@ const note = createRoute({
   path: 'notes/$leetcodeId',
   component: NotePage,
 })
+const topic = createRoute({
+  getParentRoute: () => notebook,
+  path: 'topics/$noteId',
+  component: TopicPage,
+})
 const playground = createRoute({
   getParentRoute: () => root,
   path: 'playground',
   component: Playground,
 })
-const routeTree = root.addChildren([notebook.addChildren([home, note]), playground])
+const routeTree = root.addChildren([notebook.addChildren([home, note, topic]), playground])
 
 export const router = createRouter({ routeTree })
 

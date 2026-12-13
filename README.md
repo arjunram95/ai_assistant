@@ -1,14 +1,15 @@
 # ai_assistant
 
-A personal LeetCode notebook. After practising, I want to jot down what I tried
-and come back later to see what changed between attempts.
+A personal notebook for LeetCode, System Design, Agentic System Design and
+general learning. I describe one thing I learned and review a Markdown draft
+before saving it.
 
-> I solved Remove Nth Node From End of List in two passes on my own. I watched
-> the one-pass solution but haven't tried it yet.
+> I learned that virtual nodes give a server multiple positions on the ring.
+> I still don't know how many to choose.
 
-The assistant drafts a Markdown note and proposes an attempt. In this example,
-the two-pass solution counts as independent work. The one-pass approach belongs
-in the note as something to try next.
+The assistant can put this under **System Design → Consistent Hashing**.
+It should keep my open question and stick to what I said. LeetCode notes also
+have a problem number, a category and optional attempts.
 
 This is also my hobby project for learning AI engineering, PostgreSQL and how
 to maintain a TypeScript monorepo. I'm starting with one workflow I use regularly.
@@ -33,15 +34,16 @@ cp -n apps/api/.env.example apps/api/.env
 Set `OPENAI_API_KEY` in `apps/api/.env` for AI features. The example database URL
 matches Docker Compose. `AI_MODEL` selects the model for both lookup and drafting.
 
-Once PostgreSQL is healthy, create the tables and seed the 22 DSA categories.
+Once PostgreSQL is healthy, create the tables and seed four notebooks and 22 LeetCode categories.
 
 ```sh
 pnpm --filter @ai-assistant/api exec drizzle-kit migrate
 pnpm --filter @ai-assistant/api db:seed
 ```
 
-Upgrading from the message logging experiment? Migration 0004 stops if the
-messages table contains data. Review and export those rows before clearing them.
+The consolidated migration expects a fresh database. If you still have the earlier
+six migrations applied, export any data you need and use a new database for this
+baseline. Re-running the seed skips existing slugs.
 
 ## Use the notebook
 
@@ -54,14 +56,14 @@ pnpm dev
 Open the URL printed by Vite (usually [localhost:5173](http://localhost:5173)).
 On subsequent visits, make sure PostgreSQL is running before starting the app.
 
-1. **Log practice.** At `/`, describe one session. Give the LeetCode number if
-   you know it, or let the assistant look it up.
-2. **Review the draft.** Check the matched problem, category and attempt.
-   Edit the Markdown or uncheck **Record this attempt** to save only the note.
-3. **Save and revisit.** Search the sidebar by title or number, or browse by
-   category. Each problem has one current note and a separate history of attempts.
-4. **Log another session.** Open the saved problem (for example, `/notes/19`).
-   The next draft incorporates the previous note and skips problem lookup.
+1. **Study update.** Describe a topic or problem at `/`. Leave the LeetCode
+   number blank for automatic routing, or supply it to skip identification.
+2. **Review.** Check the notebook and title. Go back to clarify the input if the
+   match looks wrong. Edit the Markdown before saving. For LeetCode, uncheck
+   **Record this attempt** to save just the note and original input.
+3. **Revisit.** Search the sidebar or browse by notebook. Open a topic and
+   choose **Add what you learned** to update that page directly. LeetCode
+   problems also have an Attempts tab.
 
 The [theme playground](http://localhost:5173/playground) uses sample data.
 You can try light and dark themes there without changing your notebook.
@@ -77,46 +79,57 @@ flowchart LR
   Notes -->|Drizzle ORM| DB[(PostgreSQL)]
 ```
 
-**Identify.** Without a number, OpenAI proposes a problem URL slug using
-Structured Outputs. Only the slug goes to LeetCode to fetch the displayed
-number, title and difficulty. If there is no match, supply the number yourself.
-A supplied number skips lookup and is accepted without online verification.
+**Identify.** Automatic routing sends the update and a catalogue of non-LeetCode
+note IDs, titles and notebook slugs to OpenAI. The model proposes an existing
+topic, a new topic or a LeetCode URL slug. Only that slug goes to LeetCode.
+If lookup fails, enter the problem number manually. A supplied number bypasses
+online verification.
 
-**Draft.** The app reads any existing note and sends the problem number, study
-update, previous Markdown and available title to OpenAI. A structured response
-keeps the editable Markdown separate from the optional attempt. Drafting uses
-one billable model request, even if you discard the result. Automatic identification
-adds another request. Browsing saved notes requires no model key.
+**Draft.** OpenAI receives the update, selected title and previous Markdown if
+available. A problem draft also includes the LeetCode number and time context.
+The prompt asks for faithful editing without unsolicited advice. Check for errors
+before saving. Drafting uses one billable request and automatic routing adds
+one more. Reading notes requires no model key.
 
-**Save.** Only approval writes to PostgreSQL. A transaction saves the problem,
-note and any approved attempt together. The LeetCode number identifies the
-problem, so revisiting it updates the same note. If the stored text changed
-during review, the save is rejected. Reopen the note before trying again.
+**Save.** Approval saves the note, original input and link in one transaction,
+alongside any problem and approved attempt. If the saved text changed during
+review, reopen the note and try again.
+
+### How the seven tables fit together
+
+- `notebooks` provides LeetCode, System Design, Agentic System Design and General.
+  Every row in `notes` belongs directly to one notebook via a stable slug. Titles are unique
+  within each notebook, ignoring case.
+- Only LeetCode notes have a problem, and each problem can have at most one note.
+  `problems` holds the LeetCode number and references one of the fixed `categories`.
+  The `attempts` table records individual sessions for a problem.
+- `study_entries` stores the exact input returned in the approved preview's `update`
+  field. Entries can be edited. Remove their links before deleting them. The `note_entries`
+  junction lets one original input contribute to several notes without duplicating it.
 
 ### Current limits
 
-- Saving replaces the Markdown. There is no note revision history or stored chat transcript.
+- Saving replaces the Markdown. Original inputs are preserved, but old Markdown versions cannot be restored.
 - Check the attempt preview to avoid recording a session twice. Unknown assistance
   and duration stay unset. Undated attempts use save time and dates without a
   time use local noon. Attempts are not scored.
-- The schema can hold standalone notes. The current workflow only creates
-  LeetCode notes. General topics and system design are future ideas.
+- Each update targets one page. Multi-topic drafts and a view of original inputs are future work.
 
 ## Code review guide
 
 Follow one session through the code in this order.
 
-| Area                | Where to start                                                                                                                                                                                |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web navigation      | [TanStack Router routes](apps/web/src/router.tsx) and [notebook layout](apps/web/src/layouts/NotebookLayout.tsx)                                                                              |
-| Draft and review    | [Practice form](apps/web/src/modules/notes/components/PracticeForm.tsx) and [review screen](apps/web/src/modules/notes/components/NoteReview.tsx)                                             |
-| Server state        | [TanStack Query keys, requests and mutations](apps/web/src/modules/notes/api)                                                                                                                 |
-| HTTP boundary       | [Fastify routes and request validation](apps/api/src/modules/notes/notes.routes.ts)                                                                                                           |
-| AI workflow         | [Prepare a note](apps/api/src/modules/notes/prepare-note.ts), [identify a problem](apps/api/src/modules/problems/find-problem.ts) and [generate a draft](apps/api/src/modules/notes/draft.ts) |
-| Validation          | [Note schemas](apps/api/src/modules/notes/notes.schema.ts)                                                                                                                                    |
-| Model configuration | [OpenAI client](apps/api/src/lib/openai.ts)                                                                                                                                                   |
-| Storage             | [Queries and transactions](apps/api/src/modules/notes/notes.queries.ts), [Drizzle schemas](apps/api/src/database/schema) and [migrations](apps/api/drizzle)                                   |
-| Verification        | [API tests](apps/api/test)                                                                                                                                                                    |
+| Area                | Where to start                                                                                                                                                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web navigation      | [TanStack Router routes](apps/web/src/router.tsx) and [notebook layout](apps/web/src/layouts/NotebookLayout.tsx)                                                                                |
+| Draft and review    | [Practice form](apps/web/src/modules/notes/components/PracticeForm.tsx) and [review screen](apps/web/src/modules/notes/components/NoteReview.tsx)                                               |
+| Server state        | [TanStack Query keys, requests and mutations](apps/web/src/modules/notes/api)                                                                                                                   |
+| HTTP boundary       | [Fastify routes and request validation](apps/api/src/modules/notes/notes.routes.ts)                                                                                                             |
+| AI workflow         | [Prepare a note](apps/api/src/modules/notes/prepare-note.ts), [identify a topic or problem](apps/api/src/modules/notes/identify.ts) and [generate a draft](apps/api/src/modules/notes/draft.ts) |
+| Validation          | [Note schemas](apps/api/src/modules/notes/notes.schema.ts)                                                                                                                                      |
+| Model configuration | [OpenAI client](apps/api/src/lib/openai.ts)                                                                                                                                                     |
+| Storage             | [Queries and transactions](apps/api/src/modules/notes/notes.queries.ts), [Drizzle schemas](apps/api/src/database/schema) and [migrations](apps/api/drizzle)                                     |
+| Verification        | [API tests](apps/api/test)                                                                                                                                                                      |
 
 ## Local notebook API
 
@@ -127,19 +140,22 @@ ran `pnpm dev`, skip this command. To run Fastify alone from the root, use
 pnpm --filter @ai-assistant/api dev
 ```
 
-Try these reads in a second terminal. They require no model key. The detail URL
-uses the LeetCode number and returns the problem, current note and attempt history.
-It returns 404 until you save a note for that problem.
+Try these reads in a second terminal. They require no model key. Topic detail
+uses the note ID. LeetCode detail uses the problem number and includes attempts.
+The example IDs return 404 until those notes exist.
 
 ```sh
 api=http://localhost:3000/api
+curl -sS "$api/notebooks"
+curl -sS "$api/topics"
+curl -sS "$api/topics/1"
 curl -sS "$api/categories"
 curl -sS "$api/notes?category=linked_list"
 curl -sS "$api/notes/206"
 ```
 
-Generate a preview with a billable model call. Omit `leetcodeId` for automatic
-lookup. A 422 response means the lookup needs an explicit number.
+Generate a preview with a billable model call. Supply `noteId` for an existing topic,
+`leetcodeId` for a problem, or neither for automatic lookup. A 422 response means the lookup needs an explicit number.
 
 ```sh
 preview=$(mktemp)
@@ -147,7 +163,7 @@ curl -fsS "$api/notes/draft" --json '{"leetcodeId":206,"update":"Solved iterativ
 cat "$preview"
 ```
 
-Only after reviewing the preview, send it back to save. Set `draft.attempt`
+Review the preview and send it back with the original `update` field intact. For LeetCode, set `draft.attempt`
 to null for a note-only save. A 409 means the note changed since preview.
 
 ```sh

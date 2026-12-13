@@ -5,7 +5,8 @@ import { attempts } from '../../database/schema/attempts.js'
 import { categories } from '../../database/schema/categories.js'
 import { notes } from '../../database/schema/notes.js'
 import { problems } from '../../database/schema/problems.js'
-import type { NoteDraft } from './notes.schema.js'
+import { noteEntries, studyEntries } from '../../database/schema/study-entries.js'
+import type { Preview } from './notes.schema.js'
 
 export function listCategories() {
   return db.select().from(categories).orderBy(categories.name)
@@ -23,11 +24,15 @@ export async function findProblem(leetcodeId: number) {
 
 export function listNotes(category?: string) {
   return db
-    .select({ title: notes.title, category: notes.categorySlug, leetcodeId: problems.leetcodeId })
+    .select({
+      title: notes.title,
+      category: problems.categorySlug,
+      leetcodeId: problems.leetcodeId,
+    })
     .from(notes)
-    .leftJoin(problems, eq(problems.id, notes.problemId))
-    .where(category ? eq(notes.categorySlug, category) : undefined)
-    .orderBy(asc(notes.categorySlug), asc(notes.title))
+    .innerJoin(problems, eq(problems.id, notes.problemId))
+    .where(category ? eq(problems.categorySlug, category) : undefined)
+    .orderBy(asc(problems.categorySlug), asc(notes.title))
 }
 
 export async function readProblemNote(leetcodeId: number) {
@@ -45,48 +50,76 @@ export async function readProblemNote(leetcodeId: number) {
 
 export class StaleNoteError extends Error {}
 
-export async function saveProblemNote(
-  leetcodeId: number,
-  draft: NoteDraft,
-  previous?: string,
-  slug?: string,
-) {
-  const { title, difficulty, category: categorySlug, content } = draft
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+async function saveMarkdown(tx: Transaction, problemId: number, preview: Preview) {
+  const {
+    previous,
+    draft: { title, content },
+  } = preview
+
+  if (previous === undefined) {
+    const [created] = await tx
+      .insert(notes)
+      .values({ problemId, title, notebookSlug: 'leetcode', content })
+      .onConflictDoNothing()
+      .returning({ id: notes.id })
+
+    if (!created) {
+      throw new StaleNoteError(
+        'A note with this problem or title already exists. Check the match and retry.',
+      )
+    }
+
+    return created.id
+  }
+
+  const [updated] = await tx
+    .update(notes)
+    .set({ content })
+    .where(and(eq(notes.problemId, problemId), eq(notes.content, previous)))
+    .returning({ id: notes.id })
+
+  if (!updated) throw new StaleNoteError('The note changed since preview. Reopen it and retry.')
+
+  return updated.id
+}
+
+async function ensureProblem(tx: Transaction, { leetcodeId, draft, slug }: Preview) {
+  const { title, difficulty, category: categorySlug } = draft
+  const [created] = await tx
+    .insert(problems)
+    .values({ leetcodeId, title, difficulty, slug, categorySlug })
+    .onConflictDoNothing({ target: problems.leetcodeId })
+    .returning({ id: problems.id })
+
+  if (created) return created.id
+
+  const [existing] = await tx
+    .select({ id: problems.id })
+    .from(problems)
+    .where(eq(problems.leetcodeId, leetcodeId))
+
+  return existing.id
+}
+
+export async function recordInput(tx: Transaction, noteId: number, update: string) {
+  const [entry] = await tx
+    .insert(studyEntries)
+    .values({ content: update })
+    .returning({ id: studyEntries.id })
+
+  await tx.insert(noteEntries).values({ noteId, studyEntryId: entry.id })
+}
+
+export async function saveProblemNote(preview: Preview) {
+  const { draft, update } = preview
 
   await db.transaction(async (tx) => {
-    const [problem] = await tx
-      .select({ id: problems.id })
-      .from(problems)
-      .where(eq(problems.leetcodeId, leetcodeId))
-    let problemId = problem?.id
+    const problemId = await ensureProblem(tx, preview)
+    const noteId = await saveMarkdown(tx, problemId, preview)
 
-    if (!problemId) {
-      const [created] = await tx
-        .insert(problems)
-        .values({ leetcodeId, title, difficulty, slug })
-        .returning({ id: problems.id })
-
-      problemId = created.id
-    }
-    if (previous === undefined) {
-      const created = await tx
-        .insert(notes)
-        .values({ problemId, title, categorySlug, content })
-        .onConflictDoNothing({ target: notes.problemId })
-        .returning({ id: notes.id })
-
-      if (!created.length) throw new StaleNoteError('Note already exists. Reopen it and retry.')
-    } else {
-      const updated = await tx
-        .update(notes)
-        .set({ content })
-        .where(and(eq(notes.problemId, problemId), eq(notes.content, previous)))
-        .returning({ id: notes.id })
-
-      if (!updated.length) {
-        throw new StaleNoteError('The note changed since preview. Reopen it and retry.')
-      }
-    }
+    await recordInput(tx, noteId, update)
 
     if (draft.attempt) {
       const { attemptedAt, ...details } = draft.attempt

@@ -2,18 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import app from '../src/app.js'
-import { pool } from '../src/database/index.js'
-
-async function createTemporaryTables() {
-  pool.options.options = '-c search_path=pg_temp'
-  await pool.query(`
-    CREATE TEMP TABLE categories (LIKE public.categories INCLUDING ALL);
-    INSERT INTO categories VALUES ('linked_list', 'Linked List', 'dsa');
-    CREATE TEMP TABLE problems (LIKE public.problems INCLUDING ALL);
-    CREATE TEMP TABLE notes (LIKE public.notes INCLUDING ALL);
-    CREATE TEMP TABLE attempts (LIKE public.attempts INCLUDING ALL);
-  `)
-}
+import { createTemporaryTables } from './temporary-tables.js'
 
 test('notes API previews, saves and reads a note with its attempts', async (t) => {
   t.after(() => app.close())
@@ -36,7 +25,9 @@ test('notes API previews, saves and reads a note with its attempts', async (t) =
 
   t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
     const result =
-      JSON.parse(String(init.body)).text.format.name === 'problem_match' ? { slug: null } : draft
+      JSON.parse(String(init.body)).text.format.name === 'study_destination'
+        ? { notebook: 'leetcode', noteId: null, title: null, slug: null }
+        : draft
 
     return Response.json({
       object: 'response',
@@ -57,15 +48,17 @@ test('notes API previews, saves and reads a note with its attempts', async (t) =
   assert.equal(ambiguous.statusCode, 422)
   assert.equal(ambiguous.json().needsLeetcodeId, true)
   assert.equal((await post('draft', { update: 'List problem', leetcodeId: -1 })).statusCode, 400)
-  const preview = await post('draft', { update: 'Solved reverse linked list', leetcodeId: 206 })
+  const preview = await post('draft', { update: '  Solved reverse linked list\n', leetcodeId: 206 })
 
   assert.equal(preview.statusCode, 200)
+  assert.equal(preview.json().update, '  Solved reverse linked list\n')
   assert.equal((await read()).statusCode, 404)
   assert.equal((await post('save', preview.json())).statusCode, 200)
   assert.equal((await post('save', preview.json())).statusCode, 409)
   const edited = {
     leetcodeId: 206,
     previous: 'First',
+    update: 'Edited note',
     draft: { ...draft, content: 'Updated', attempt: null },
   }
 
